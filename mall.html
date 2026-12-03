@@ -2,14 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="Discover opportunities, products and services in the Vindarr Mall.">
+  
+  <link
+    rel="icon"
+    href="./VLOGO.jpg"
+    type="image/jpg"
   >
-
-  <meta name="theme-color" content="#090909">
-
+  
   <title>Mall | Vindarr</title>
 
   <link rel="stylesheet" href="css/mall.css">
@@ -17,258 +19,146 @@
 
 <body>
 
-  <!-- TOP NAVIGATION -->
-
-  <header class="mall-topbar">
-
-    <a class="brand" href="index.html">
-      <span>V</span>
-      vindarr
+  <!-- HEADER -->
+  <header class="mall-header">
+    <a class="mall-brand" href="index.html" aria-label="Vindarr home">
+      <span class="brand-word">vind</span><span class="brand-at">@</span><span class="brand-word">rr</span>
     </a>
 
-    <nav>
-      <a href="discover.html">Discover</a>
-      <a class="active" href="mall.html">Mall</a>
-      <a href="index.html">Home feed</a>
-    </nav>
+    <form id="mallSearchForm" class="mall-search">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input
+        id="mallQuery"
+        type="search"
+        placeholder="Search mall..."
+        autocomplete="off"
+        aria-label="Search Mall"
+      >
+      <input
+        id="mallLocation"
+        type="hidden"
+        value=""
+      >
+      <button type="submit" aria-label="Search">⌕</button>
+    </form>
 
-    <button id="mallPostButton">
-      ＋ Post a listing
+    <button class="desktop-post-button" id="mallPostButton" type="button">
+      <span>＋</span> Publish
     </button>
-
   </header>
 
 
   <main class="mall-main">
 
-    <!-- MALL HERO -->
-
-    <section class="mall-hero">
-
-      <div>
-
-        <span class="eyebrow">
-          THE VINDARR MALL
-        </span>
-
-        <h1>
-          Discover. Connect.
-          <br>
-          <em>Make it happen.</em>
-        </h1>
-
-        <p>
-          Explore products, services, businesses and
-          opportunities shared by the Vindarr community.
-        </p>
-
+    <!-- CATEGORY FILTERS -->
+    <section class="mall-categories">
+      <div class="category-heading">
+        <span>EXPLORE THE MALL</span>
+        <small>Discover what people are sharing</small>
       </div>
 
-      <div class="mall-hero-stamp">
-        MADE FOR
-        <br>
-        <b>DISCOVERY</b>
+      <div class="filter-row" id="categoryFilters">
+        <button class="active" data-category="all" type="button">For you</button>
+        <button data-category="products" type="button">Products</button>
+        <button data-category="services" type="button">Services</button>
+        <button data-category="business" type="button">Business</button>
+        <button data-category="jobs" type="button">Jobs</button>
+        <button data-category="scholarships" type="button">Scholarships</button>
+        <button data-category="funding" type="button">Funding</button>
+        <button data-category="stores" type="button">Stores</button>
+        <button data-category="restaurants" type="button">Restaurants</button>
       </div>
-
-    </section>
-
-
-    <!-- SEARCH AND FILTERS -->
-
-    <section class="mall-tools">
-
-      <form id="mallSearchForm">
-
-        <input
-          id="mallQuery"
-          type="search"
-          placeholder="Search listings…"
-        >
-
-        <input
-          id="mallLocation"
-          type="text"
-          placeholder="Location"
-        >
-
-        <button type="submit">
-          Search
-        </button>
-
-      </form>
-
-
-      <div
-        class="filter-row"
-        id="categoryFilters"
-      >
-
-        <button
-          class="active"
-          data-category="all"
-        >
-          For you
-        </button>
-
-        <button data-category="products">
-          Products
-        </button>
-
-        <button data-category="services">
-          Services
-        </button>
-
-        <button data-category="business">
-          Business
-        </button>
-
-        <button data-category="jobs">
-          Jobs
-        </button>
-
-        <button data-category="scholarships">
-          Scholarships
-        </button>
-
-        <button data-category="funding">
-          Funding
-        </button>
-
-        <button data-category="stores">
-          Stores
-        </button>
-
-        <button data-category="restaurants">
-          Restaurants
-        </button>
-
-      </div>
-
     </section>
 
 
     <!-- LISTING COUNT -->
-
     <div class="mall-result-line">
-
-      <span id="mallResultCount">
-        Community listings
-      </span>
-
-      <span>
-        Videos play muted by default
-      </span>
-
+      <span id="mallResultCount">Discover on Vindarr</span>
+      <span class="muted-note">Tap a video to explore</span>
     </div>
 
 
-    <!-- MASONRY LISTINGS -->
-
-    <section
-      id="mallGrid"
-      class="masonry-grid"
-    >
-
-      <div class="mall-loading">
-        Loading the Mall…
-      </div>
-
+    <!-- LISTINGS -->
+    <section id="mallGrid" class="masonry-grid">
+      <div class="mall-loading">Loading the Mall…</div>
     </section>
 
 
-    <!-- LOAD MORE -->
-
+    <!-- PAGINATION -->
     <div class="load-more-wrap">
-
-      <button id="loadMoreMall">
-        Load more
-      </button>
-
+      <button id="loadMoreMall" type="button" hidden>Load more</button>
     </div>
 
   </main>
 
 
-  <!-- LISTING DETAILS MODAL -->
-
+  <!-- FULL-PAGE LISTING DETAIL -->
   <div
     class="detail-backdrop"
     id="detailModal"
     aria-hidden="true"
   >
-
     <section
-      class="detail-modal"
+      class="detail-page"
       role="dialog"
       aria-modal="true"
+      aria-label="Listing details"
     >
+      <header class="detail-header">
+        <button class="detail-back-button" id="closeDetail" type="button" aria-label="Go back">
+          ‹
+        </button>
 
-      <button
-        class="detail-close"
-        id="closeDetail"
-      >
-        ×
-      </button>
+        <a class="detail-brand" href="mall.html">
+          vind<span>@</span>rr
+        </a>
 
-      <div id="detailContent"></div>
+        <button class="detail-share-top" id="detailShareTop" type="button">
+          Share ↗
+        </button>
+      </header>
 
+      <div id="detailContent" class="detail-content"></div>
     </section>
-
   </div>
 
 
   <!-- CREATE LISTING MODAL -->
-
   <div
     class="modal-backdrop"
     id="postModal"
     aria-hidden="true"
   >
-
     <section
       class="post-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="postTitle"
     >
-
       <button
         class="modal-close"
         id="closePostModal"
-      >
-        ×
-      </button>
+        type="button"
+        aria-label="Close"
+      >×</button>
 
-      <span class="eyebrow">
-        SHARE SOMETHING USEFUL
-      </span>
+      <span class="eyebrow">SHARE SOMETHING USEFUL</span>
 
-      <h2 id="postTitle">
-        Create a listing
-      </h2>
+      <h2 id="postTitle">Publish to the Mall</h2>
 
       <p class="modal-intro">
-        Post a product, service, opportunity or business.
-        Listings use video only.
+        Introduce a product, service, opportunity or business to the Vindarr community.
       </p>
-
 
       <form id="listingForm">
 
         <label>
           Title or name
-
-          <input
-            id="listingTitle"
-            maxlength="140"
-            required
-          >
+          <input id="listingTitle" maxlength="140" required>
         </label>
-
 
         <label>
           Description
-
           <textarea
             id="listingDescription"
             minlength="10"
@@ -278,79 +168,36 @@
           ></textarea>
         </label>
 
-
         <div class="form-row">
-
           <label>
             Category
-
             <select id="listingCategory">
-
-              <option value="business">
-                Business
-              </option>
-
-              <option value="products">
-                Products
-              </option>
-
-              <option value="services">
-                Services
-              </option>
-
-              <option value="jobs">
-                Jobs
-              </option>
-
-              <option value="scholarships">
-                Scholarships
-              </option>
-
-              <option value="funding">
-                Funding
-              </option>
-
-              <option value="stores">
-                Stores
-              </option>
-
-              <option value="restaurants">
-                Restaurants
-              </option>
-
-              <option value="events">
-                Events
-              </option>
-
-              <option value="other">
-                Other
-              </option>
-
+              <option value="business">Business</option>
+              <option value="products">Products</option>
+              <option value="services">Services</option>
+              <option value="jobs">Jobs</option>
+              <option value="scholarships">Scholarships</option>
+              <option value="funding">Funding</option>
+              <option value="stores">Stores</option>
+              <option value="restaurants">Restaurants</option>
+              <option value="events">Events</option>
+              <option value="other">Other</option>
             </select>
-
           </label>
-
 
           <label>
             Location
-
             <input
               id="listingLocation"
               maxlength="140"
-              placeholder="e.g. Lagos"
+              placeholder="e.g. Ibadan, Nigeria"
             >
           </label>
-
         </div>
-
 
         <label>
           Website or more information
-
-          <small>
-            Optional
-          </small>
-
+          <small>Optional</small>
           <input
             id="listingLink"
             type="url"
@@ -358,14 +205,9 @@
           >
         </label>
 
-
         <label>
           Public contact email
-
-          <small>
-            Optional — shown publicly
-          </small>
-
+          <small>Optional — shown to people viewing your listing</small>
           <input
             id="listingEmail"
             type="email"
@@ -373,29 +215,16 @@
           >
         </label>
 
-
-        <label
-          class="video-upload"
-          for="listingVideo"
-        >
-
-          <b>
-            ＋ Add a listing video
-          </b>
-
-          <small>
-            Video only · Maximum 100 MB
-          </small>
-
+        <label class="video-upload" for="listingVideo">
+          <b>＋ Add a listing video</b>
+          <small>Video only · Maximum 100 MB</small>
           <input
             id="listingVideo"
             type="file"
             accept="video/*"
             required
           >
-
         </label>
-
 
         <video
           id="videoPreview"
@@ -406,60 +235,41 @@
           hidden
         ></video>
 
-
-        <div
-          id="listingStatus"
-          class="form-status"
-        ></div>
-
+        <div id="listingStatus" class="form-status"></div>
 
         <button
           class="submit-listing"
           type="submit"
           id="publishListing"
         >
-          Publish listing →
+          Publish listing
+          <span>→</span>
         </button>
-
       </form>
-
     </section>
-
   </div>
 
 
-  <!-- MOBILE BOTTOM NAVIGATION -->
-
+  <!-- MOBILE NAV -->
   <nav class="bottom-nav">
-
-    <a href="index.html">
-      <span>⌂</span>
-      <small>Home</small>
-    </a>
-
     <a href="discover.html">
-      <span>⌕</span>
+      <span class="nav-symbol">⌕</span>
       <small>Search</small>
     </a>
 
-    <button id="bottomPostButton">
-      <span>＋</span>
-      <small>Post</small>
+    <button id="bottomPostButton" type="button">
+      <span class="publish-circle">＋</span>
+      <small>Publish</small>
     </button>
 
     <a class="selected" href="mall.html">
-      <span>▦</span>
+      <span class="nav-symbol">♧</span>
       <small>Mall</small>
     </a>
-
-    <a href="profile.html">
-      <span>◉</span>
-      <small>Profile</small>
-    </a>
-
   </nav>
 
 
+  <script src="js/config.js"></script>
   <script src="js/mall.js"></script>
 
 </body>
