@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <meta name="theme-color" content="#090909">
+
+  <title>Mall | Vindarr</title>
+
+  <link rel="stylesheet" href="css/mall.css">
+</head>
+
+<body>
+
+  <!-- TOP NAVIGATION -->
+
+  <header class="mall-topbar">
+
+    <a class="brand" href="index.html">
+      <span>V</span>
+      vindarr
+    </a>
+
+    <nav>
+      <a href="discover.html">Discover</a>
+      <a class="active" href="mall.html">Mall</a>
+      <a href="index.html">Home feed</a>
+    </nav>
+
+    <button id="mallPostButton">
+      ＋ Post a listing
+    </button>
+
+  </header>
+
+
+  <main class="mall-main">
+
+    <!-- MALL HERO -->
+
+    <section class="mall-hero">
+
+      <div>
+
+        <span class="eyebrow">
+          THE VINDARR MALL
+        </span>
+
+        <h1>
+          Discover. Connect.
+          <br>
+          <em>Make it happen.</em>
+        </h1>
+
+        <p>
+          Explore products, services, businesses and
+          opportunities shared by the Vindarr community.
+        </p>
+
+      </div>
+
+      <div class="mall-hero-stamp">
+        MADE FOR
+        <br>
+        <b>DISCOVERY</b>
+      </div>
+
+    </section>
+
+
+    <!-- SEARCH AND FILTERS -->
+
+    <section class="mall-tools">
+
+      <form id="mallSearchForm">
+
+        <input
+          id="mallQuery"
+          type="search"
+          placeholder="Search listings…"
+        >
+
+        <input
+          id="mallLocation"
+          type="text"
+          placeholder="Location"
+        >
+
+        <button type="submit">
+          Search
+        </button>
+
+      </form>
+
+
+      <div
+        class="filter-row"
+        id="categoryFilters"
+      >
+
+        <button
+          class="active"
+          data-category="all"
+        >
+          For you
+        </button>
+
+        <button data-category="products">
+          Products
+        </button>
+
+        <button data-category="services">
+          Services
+        </button>
+
+        <button data-category="business">
+          Business
+        </button>
+
+        <button data-category="jobs">
+          Jobs
+        </button>
+
+        <button data-category="scholarships">
+          Scholarships
+        </button>
+
+        <button data-category="funding">
+          Funding
+        </button>
+
+        <button data-category="stores">
+          Stores
+        </button>
+
+        <button data-category="restaurants">
+          Restaurants
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- LISTING COUNT -->
+
+    <div class="mall-result-line">
+
+      <span id="mallResultCount">
+        Community listings
+      </span>
+
+      <span>
+        Videos play muted by default
+      </span>
+
+    </div>
+
+
+    <!-- MASONRY LISTINGS -->
+
+    <section
+      id="mallGrid"
+      class="masonry-grid"
+    >
+
+      <div class="mall-loading">
+        Loading the Mall…
+      </div>
+
+    </section>
+
+
+    <!-- LOAD MORE -->
+
+    <div class="load-more-wrap">
+
+      <button id="loadMoreMall">
+        Load more
+      </button>
+
+    </div>
+
+  </main>
+
+
+  <!-- LISTING DETAILS MODAL -->
+
+  <div
+    class="detail-backdrop"
+    id="detailModal"
+    aria-hidden="true"
+  >
+
+    <section
+      class="detail-modal"
+      role="dialog"
+      aria-modal="true"
+    >
+
+      <button
+        class="detail-close"
+        id="closeDetail"
+      >
+        ×
+      </button>
+
+      <div id="detailContent"></div>
+
+    </section>
+
+  </div>
+
+
+  <!-- CREATE LISTING MODAL -->
+
+  <div
+    class="modal-backdrop"
+    id="postModal"
+    aria-hidden="true"
+  >
+
+    <section
+      class="post-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="postTitle"
+    >
+
+      <button
+        class="modal-close"
+        id="closePostModal"
+      >
+        ×
+      </button>
+
+      <span class="eyebrow">
+        SHARE SOMETHING USEFUL
+      </span>
+
+      <h2 id="postTitle">
+        Create a listing
+      </h2>
+
+      <p class="modal-intro">
+        Post a product, service, opportunity or business.
+        Listings use video only.
+      </p>
+
+
+      <form id="listingForm">
+
+        <label>
+          Title or name
+
+          <input
+            id="listingTitle"
+            maxlength="140"
+            required
+          >
+        </label>
+
+
+        <label>
+          Description
+
+          <textarea
+            id="listingDescription"
+            minlength="10"
+            maxlength="5000"
+            rows="4"
+            required
+          ></textarea>
+        </label>
+
+
+        <div class="form-row">
+
+          <label>
+            Category
+
+            <select id="listingCategory">
+
+              <option value="business">
+                Business
+              </option>
+
+              <option value="products">
+                Products
+              </option>
+
+              <option value="services">
+                Services
+              </option>
+
+              <option value="jobs">
+                Jobs
+              </option>
+
+              <option value="scholarships">
+                Scholarships
+              </option>
+
+              <option value="funding">
+                Funding
+              </option>
+
+              <option value="stores">
+                Stores
+              </option>
+
+              <option value="restaurants">
+                Restaurants
+              </option>
+
+              <option value="events">
+                Events
+              </option>
+
+              <option value="other">
+                Other
+              </option>
+
+            </select>
+
+          </label>
+
+
+          <label>
+            Location
+
+            <input
+              id="listingLocation"
+              maxlength="140"
+              placeholder="e.g. Lagos"
+            >
+          </label>
+
+        </div>
+
+
+        <label>
+          Website or more information
+
+          <small>
+            Optional
+          </small>
+
+          <input
+            id="listingLink"
+            type="url"
+            placeholder="https://"
+          >
+        </label>
+
+
+        <label>
+          Public contact email
+
+          <small>
+            Optional — shown publicly
+          </small>
+
+          <input
+            id="listingEmail"
+            type="email"
+            placeholder="business@example.com"
+          >
+        </label>
+
+
+        <label
+          class="video-upload"
+          for="listingVideo"
+        >
+
+          <b>
+            ＋ Add a listing video
+          </b>
+
+          <small>
+            Video only · Maximum 100 MB
+          </small>
+
+          <input
+            id="listingVideo"
+            type="file"
+            accept="video/*"
+            required
+          >
+
+        </label>
+
+
+        <video
+          id="videoPreview"
+          class="video-preview"
+          controls
+          muted
+          playsinline
+          hidden
+        ></video>
+
+
+        <div
+          id="listingStatus"
+          class="form-status"
+        ></div>
+
+
+        <button
+          class="submit-listing"
+          type="submit"
+          id="publishListing"
+        >
+          Publish listing →
+        </button>
+
+      </form>
+
+    </section>
+
+  </div>
+
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+
+  <nav class="bottom-nav">
+
+    <a href="index.html">
+      <span>⌂</span>
+      <small>Home</small>
+    </a>
+
+    <a href="discover.html">
+      <span>⌕</span>
+      <small>Search</small>
+    </a>
+
+    <button id="bottomPostButton">
+      <span>＋</span>
+      <small>Post</small>
+    </button>
+
+    <a class="selected" href="mall.html">
+      <span>▦</span>
+      <small>Mall</small>
+    </a>
+
+    <a href="profile.html">
+      <span>◉</span>
+      <small>Profile</small>
+    </a>
+
+  </nav>
+
+
+  <script src="js/mall.js"></script>
+
+</body>
+</html>
