@@ -1,355 +1,481 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+  <meta charset="UTF-8">
 
-<meta charset="UTF-8">
-
-<meta
+  <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0"
->
-
-<link
-    rel="icon"
-    href="./VLOGO.jpg"
-    type="image/jpg"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
   >
 
-<title>Vindarr Story</title>
+  <meta name="theme-color" content="#090909">
 
-<link
-    rel="stylesheet"
-    href="css/global.css"
->
+  <meta
+    name="description"
+    content="Read stories, ideas and experiences from the Vindarr community."
+  >
 
-<link
-    rel="stylesheet"
-    href="css/story.css"
->
+  <link rel="icon" href="./VLOGO.jpg" type="image/jpg">
 
-<link
+  <title>Vindarr Story</title>
+
+  <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
->
+  >
 
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/story.css">
 </head>
 
 <body class="story-view-page">
 
-<!-- ===========================================
-STORY PAGE
-=========================================== -->
+  <!-- READING PROGRESS -->
+  <div class="story-progress">
+    <div id="storyProgressBar" class="story-progress-fill"></div>
+  </div>
 
-<div
-    id="storyPage"
-    class="story-view-page"
->
+  <!-- TOP NAVIGATION -->
+  <header class="story-header">
 
-<!-- ===========================================
-FLOATING TOP BUTTONS
-=========================================== -->
+    <a href="stories.html" class="story-back-btn" aria-label="Back to stories">
+      <i class="bi bi-arrow-left"></i>
+    </a>
 
-<div class="story-floating-top">
+    <a href="index.html" class="story-logo">
+      vind<span>@</span>rr
+    </a>
 
-    <!-- CREATE STORY -->
+    <div class="story-header-actions">
 
-    <button
-        class="story-top-btn"
+      <button
+        class="story-header-btn"
+        type="button"
         onclick="window.location.href='stories.html'"
-    >
-
+        aria-label="Create story"
+      >
         <i class="bi bi-plus-lg"></i>
+      </button>
 
-    </button>
-
-    <!-- THREE DOT MENU -->
-
-    <div class="story-menu-wrapper">
+      <div class="story-menu-wrapper">
 
         <button
-            class="story-top-btn"
-            onclick="toggleStoryMenu()"
+          class="story-header-btn"
+          type="button"
+          onclick="toggleStoryMenu()"
+          aria-label="Story options"
         >
-
-            <i class="bi bi-three-dots"></i>
-
+          <i class="bi bi-three-dots"></i>
         </button>
 
-        <!-- Hidden menu (only owner sees Edit/Delete) -->
+        <div id="storyMenu" class="story-dropdown">
 
-        <div
-            id="storyMenu"
-            class="story-dropdown"
-        >
+          <button
+            id="editStoryBtn"
+            type="button"
+            onclick="editCurrentStory()"
+            hidden
+          >
+            <i class="bi bi-pencil-square"></i>
+            Edit story
+          </button>
 
-            <button
-                id="editStoryBtn"
-                onclick="editStory(storyId)"
-                style="display:none"
-            >
+          <button
+            id="deleteStoryBtn"
+            class="danger"
+            type="button"
+            onclick="deleteCurrentStory()"
+            hidden
+          >
+            <i class="bi bi-trash3"></i>
+            Delete story
+          </button>
 
-                <i class="bi bi-pencil-square"></i>
+          <button
+            type="button"
+            onclick="shareCurrentStory()"
+          >
+            <i class="bi bi-share"></i>
+            Share story
+          </button>
 
-                Edit Story
-
-            </button>
-
-            <button
-                id="deleteStoryBtn"
-                onclick="deleteStory(storyId)"
-                style="display:none"
-            >
-
-                <i class="bi bi-trash3"></i>
-
-                Delete Story
-
-            </button>
+          <button
+            type="button"
+            onclick="window.location.href='stories.html'"
+          >
+            <i class="bi bi-camera-reels"></i>
+            Back to stories
+          </button>
 
         </div>
 
-    </div>
-
-</div>
-
-<!-- ===========================================
-RIGHT ACTIONS
-=========================================== -->
-
-<div class="story-actions">
-
-    <div class="story-action-item">
-
-        <button
-            id="storyLikeBtn"
-            class="story-action-btn"
-            onclick="likeStory(storyId)"
-        >
-
-            <i class="bi bi-heart-fill"></i>
-
-        </button>
-
-        <span id="storyLikeCount">
-
-            0
-
-        </span>
+      </div>
 
     </div>
 
-    <div class="story-action-item">
+  </header>
 
-        <button
-            class="story-action-btn"
-            onclick="openComments()"
-        >
+  <!-- LOADING -->
+  <div id="storyLoading" class="story-loading">
+    <div class="story-loader"></div>
+    <p>Preparing your reading experience...</p>
+  </div>
 
-            <i class="bi bi-chat-fill"></i>
+  <!-- MAIN STORY -->
+  <main id="storyPage" class="story-page" hidden>
 
-        </button>
+    <!-- HERO -->
+    <section class="story-hero">
 
-        <span>
-
-            Comments
-
-        </span>
-
-    </div>
-
-    <div class="story-action-item">
-
-        <button
-            class="story-action-btn"
-            onclick="saveStory(storyId)"
-        >
-
-            <i class="bi bi-bookmark-fill"></i>
-
-        </button>
-
-        <span>
-
-            Save
-
-        </span>
-
-    </div>
-
-    <div class="story-action-item">
-
-        <button
-            class="story-action-btn"
-            onclick="shareCurrentStory()"
-        >
-
-            <i class="bi bi-share-fill"></i>
-
-        </button>
-
-        <span>
-
-            Share
-
-        </span>
-
-    </div>
-
-</div>
-
-<!-- ===========================================
-READING PROGRESS BAR
-=========================================== -->
-
-<div class="story-progress">
-
-    <div
-        id="storyProgressBar"
-        class="story-progress-fill"
-    ></div>
-
-</div>
-
-<!-- ===========================================
-STORY HERO
-=========================================== -->
-
-<div class="story-hero">
-
-    <img
+      <img
         id="storyHeroImage"
-        class="story-hero-image"
+        class="story-hero-media"
         src=""
-        alt="Story Cover"
-    >
+        alt="Story cover"
+        hidden
+      >
 
-    <div class="story-hero-overlay"></div>
+      <video
+        id="storyHeroVideo"
+        class="story-hero-media"
+        playsinline
+        muted
+        loop
+        autoplay
+        hidden
+      ></video>
 
-    <div class="story-hero-content">
+      <div class="story-hero-overlay"></div>
+
+      <div class="story-hero-content">
+
+        <div class="story-category">
+          <span class="story-category-dot"></span>
+          VINDARR STORIES
+        </div>
 
         <div class="story-author-row">
 
-            <img
-                id="storyAuthorAvatar"
-                class="story-author-avatar"
-                src=""
-                alt="Author"
+          <img
+            id="storyAuthorAvatar"
+            class="story-author-avatar"
+            src="https://i.pravatar.cc/200"
+            alt="Story author"
+          >
+
+          <div class="story-author-info">
+
+            <div
+              id="storyAuthorName"
+              class="story-author-name"
             >
-
-            <div>
-
-                <div
-                    id="storyAuthorName"
-                    class="story-author-name"
-                >
-
-                    @creator
-
-                </div>
-
-                <div
-                    id="storyMeta"
-                    class="story-meta"
-                >
-
-                    July 27 • 5 min read
-
-                </div>
-
+              @creator
             </div>
+
+            <div
+              id="storyMeta"
+              class="story-meta"
+            >
+              Loading story information...
+            </div>
+
+          </div>
 
         </div>
 
-        <h1
-            id="storyTitle"
-            class="story-title"
-        >
-
-            Story Title
-
+        <h1 id="storyTitle" class="story-title">
+          Story title
         </h1>
+
+        <div class="story-hero-footer">
+
+          <span>
+            <i class="bi bi-book-half"></i>
+            <span id="storyReadingTime">1 min read</span>
+          </span>
+
+          <span>
+            <i class="bi bi-calendar3"></i>
+            <span id="storyDate">Recently published</span>
+          </span>
+
+        </div>
+
+      </div>
+
+      <div class="hero-scroll-indicator">
+        <span>Scroll to read</span>
+        <i class="bi bi-chevron-down"></i>
+      </div>
+
+    </section>
+
+    <!-- ARTICLE AREA -->
+    <section class="story-reading-section">
+
+      <div class="story-reading-layout">
+
+        <!-- MAIN ARTICLE -->
+        <article class="story-article">
+
+          <div class="story-article-heading">
+
+            <div class="article-label">
+              <span></span>
+              THE STORY
+            </div>
+
+            <div class="article-intro">
+              Take your time. There's something worth discovering here.
+            </div>
+
+          </div>
+
+          <div
+            id="storyBody"
+            class="story-body"
+          >
+            <p>Loading story...</p>
+          </div>
+
+          <button
+            id="storyReadMore"
+            class="story-read-more-btn"
+            type="button"
+            onclick="toggleStoryContent()"
+            hidden
+          >
+            <span>Continue reading</span>
+            <i class="bi bi-arrow-down"></i>
+          </button>
+
+          <!-- ARTICLE END -->
+          <div class="story-article-end">
+
+            <div class="article-end-line"></div>
+
+            <div class="article-end-icon">
+              <i class="bi bi-stars"></i>
+            </div>
+
+            <div class="article-end-line"></div>
+
+          </div>
+
+          <div class="story-end-message">
+            <h3>You've reached the end.</h3>
+            <p>
+              Every story carries an idea, an experience or a perspective.
+              Thank you for taking the time to discover this one.
+            </p>
+          </div>
+
+          <!-- AUTHOR FOOTER -->
+          <div class="story-author-footer">
+
+            <img
+              id="storyFooterAvatar"
+              src="https://i.pravatar.cc/200"
+              alt="Author"
+            >
+
+            <div class="story-author-footer-info">
+
+              <span>STORY BY</span>
+
+              <strong id="storyFooterName">
+                @creator
+              </strong>
+
+            </div>
+
+            <button
+              type="button"
+              class="story-share-author-btn"
+              onclick="shareCurrentStory()"
+            >
+              <i class="bi bi-share"></i>
+              Share
+            </button>
+
+          </div>
+
+        </article>
+
+        <!-- DESKTOP SIDEBAR -->
+        <aside class="story-sidebar">
+
+          <div class="story-sidebar-card">
+
+            <span class="sidebar-eyebrow">
+              ENJOYING THIS STORY?
+            </span>
+
+            <h3>
+              Let the creator know.
+            </h3>
+
+            <p>
+              Your engagement helps meaningful stories reach more people
+              across Vindarr.
+            </p>
+
+            <button
+              type="button"
+              class="sidebar-like-btn"
+              onclick="likeStory(storyId)"
+            >
+              <i class="bi bi-heart"></i>
+              Appreciate this story
+            </button>
+
+            <button
+              type="button"
+              class="sidebar-share-btn"
+              onclick="shareCurrentStory()"
+            >
+              <i class="bi bi-share"></i>
+              Share with someone
+            </button>
+
+          </div>
+
+          <div class="story-sidebar-note">
+            <i class="bi bi-lightbulb"></i>
+
+            <p>
+              Discover more ideas, businesses and experiences through
+              Vindarr Stories.
+            </p>
+          </div>
+
+        </aside>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- RIGHT FLOATING ACTIONS -->
+  <aside class="story-floating-actions" aria-label="Story actions">
+
+    <div class="story-action-item">
+
+      <button
+        id="storyLikeBtn"
+        class="story-action-btn"
+        type="button"
+        onclick="likeStory(storyId)"
+        aria-label="Like story"
+      >
+        <i class="bi bi-heart"></i>
+      </button>
+
+      <span id="storyLikeCount">0</span>
 
     </div>
 
-</div>
+    <div class="story-action-item">
 
+      <button
+        class="story-action-btn"
+        type="button"
+        onclick="openComments()"
+        aria-label="Comments"
+      >
+        <i class="bi bi-chat"></i>
+      </button>
 
-<!-- ===========================================
-STORY ARTICLE
-=========================================== -->
+      <span>Comment</span>
 
-<div class="story-content-wrapper">
+    </div>
 
-    <article
-        id="storyBody"
-        class="story-body"
-    >
+    <div class="story-action-item">
 
-        Loading story...
+      <button
+        id="storySaveBtn"
+        class="story-action-btn"
+        type="button"
+        onclick="saveStory(storyId)"
+        aria-label="Save story"
+      >
+        <i class="bi bi-bookmark"></i>
+      </button>
 
-    </article>
+      <span id="storySaveLabel">Save</span>
+
+    </div>
+
+    <div class="story-action-item">
+
+      <button
+        class="story-action-btn"
+        type="button"
+        onclick="shareCurrentStory()"
+        aria-label="Share story"
+      >
+        <i class="bi bi-send"></i>
+      </button>
+
+      <span>Share</span>
+
+    </div>
+
+  </aside>
+
+  <!-- MOBILE READING ACTION -->
+  <div class="story-mobile-bottom">
 
     <button
-        id="storyReadMore"
-        class="story-read-more-btn"
-        onclick="toggleStoryContent()"
-        style="display:none;"
+      type="button"
+      class="mobile-comment-trigger"
+      onclick="openComments()"
     >
-
-        Read More
-
-    </button>
-
-</div>
-
-<!-- ===========================================
-OWNER MENU
-=========================================== -->
-
-<div
-    id="storyMenu"
-    class="story-menu"
->
-
-    <button
-        id="editStoryBtn"
-        onclick="editCurrentStory()"
-    >
-
-        <i class="bi bi-pencil-square"></i>
-
-        Edit Story
-
+      <i class="bi bi-chat-left-text"></i>
+      <span>Join the conversation...</span>
     </button>
 
     <button
-        id="deleteStoryBtn"
-        class="danger"
-        onclick="deleteCurrentStory()"
+      type="button"
+      class="mobile-share-btn"
+      onclick="shareCurrentStory()"
+      aria-label="Share story"
     >
-
-        <i class="bi bi-trash"></i>
-
-        Delete Story
-
+      <i class="bi bi-send"></i>
     </button>
 
-</div>
+  </div>
 
-<!-- ===========================================
-SCRIPTS
-=========================================== -->
+  <!-- ERROR STATE -->
+  <div id="storyError" class="story-error" hidden>
 
-<script src="js/config.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/story.js"></script>
+    <div class="story-error-icon">
+      <i class="bi bi-journal-x"></i>
+    </div>
 
-<script>
+    <h2>Story unavailable</h2>
 
-checkAuth();
+    <p id="storyErrorMessage">
+      We couldn't load this story.
+    </p>
 
-</script>
+    <button
+      type="button"
+      onclick="window.location.href='stories.html'"
+    >
+      <i class="bi bi-arrow-left"></i>
+      Return to stories
+    </button>
+
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/story.js"></script>
 
 </body>
 </html>
