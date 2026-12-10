@@ -30,7 +30,9 @@ button {
   font: inherit;
 }
 
-/* STORY SCROLLER */
+/* ===============================================
+   STORY SCROLLER
+=============================================== */
 
 .video-feed {
   position: relative;
@@ -49,7 +51,9 @@ button {
   display: none;
 }
 
-/* STORY PANEL */
+/* ===============================================
+   STORY PANEL
+=============================================== */
 
 .story-feed-card {
   position: relative;
@@ -64,10 +68,18 @@ button {
   scroll-snap-stop: always;
 }
 
+/*
+  Keep the media at the normal visible layer.
+  The previous negative z-index placed it behind
+  parts of the story card and made video interaction
+  difficult.
+*/
+
 .story-feed-image {
   position: absolute;
   inset: 0;
-  z-index: -3;
+  z-index: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -75,16 +87,62 @@ button {
   background: #111;
 }
 
+/* ===============================================
+   VIDEO PLAYER
+=============================================== */
+
+.story-feed-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  background: #000;
+  pointer-events: auto;
+}
+
+/*
+  Native controls are retained on the video.
+  The separate Play/Pause and Sound buttons are
+  also provided in the story action column.
+*/
+
+.story-feed-video::-webkit-media-controls {
+  opacity: 1;
+}
+
+.story-feed-video:focus {
+  outline: none;
+}
+
+/* ===============================================
+   STORY OVERLAY
+=============================================== */
+
 .story-feed-overlay {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: 1;
+  pointer-events: none;
   background:
-    linear-gradient(to bottom, rgba(0,0,0,.72) 0%, rgba(0,0,0,.16) 19%, transparent 38%),
-    linear-gradient(to top, rgba(0,0,0,.96) 0%, rgba(0,0,0,.82) 22%, rgba(0,0,0,.25) 48%, transparent 72%);
+    linear-gradient(
+      to bottom,
+      rgba(0,0,0,.72) 0%,
+      rgba(0,0,0,.16) 19%,
+      transparent 38%
+    ),
+    linear-gradient(
+      to top,
+      rgba(0,0,0,.96) 0%,
+      rgba(0,0,0,.82) 22%,
+      rgba(0,0,0,.25) 48%,
+      transparent 72%
+    );
 }
 
-/* BRAND AND PROGRESS */
+/* ===============================================
+   BRAND AND PROGRESS
+=============================================== */
 
 .story-brand {
   position: absolute;
@@ -132,7 +190,9 @@ button {
   box-shadow: 0 0 12px rgba(233,54,54,.25);
 }
 
-/* TOP RIGHT MENU */
+/* ===============================================
+   TOP RIGHT MENU
+=============================================== */
 
 .story-top {
   position: absolute;
@@ -156,7 +216,9 @@ button {
   cursor: pointer;
 }
 
-/* SHARE AND SAVE */
+/* ===============================================
+   STORY ACTIONS
+=============================================== */
 
 .story-actions {
   position: absolute;
@@ -166,7 +228,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 42px;
+  gap: 30px;
 }
 
 .story-action {
@@ -183,12 +245,21 @@ button {
   place-items: center;
   padding: 0;
   border: 0;
-  background: transparent;
+  border-radius: 50%;
+  background: rgba(0,0,0,.12);
   color: #fff;
   font-size: 34px;
   line-height: 1;
   cursor: pointer;
-  transition: transform .2s ease, color .2s ease;
+  transition:
+    transform .2s ease,
+    color .2s ease,
+    background .2s ease;
+}
+
+.story-action button:hover {
+  background: rgba(0,0,0,.35);
+  transform: scale(1.08);
 }
 
 .story-action button:active {
@@ -206,7 +277,42 @@ button {
   text-shadow: 0 2px 8px rgba(0,0,0,.7);
 }
 
-/* STORY INFORMATION PANEL */
+/* Video play and pause button */
+
+.story-video-play-btn {
+  border: 1px solid rgba(255,255,255,.25) !important;
+  background: rgba(0,0,0,.45) !important;
+  color: #fff !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.story-video-play-btn i {
+  pointer-events: none;
+}
+
+/* Video sound button */
+
+.story-video-sound-btn {
+  border: 1px solid rgba(255,255,255,.25) !important;
+  background: rgba(0,0,0,.45) !important;
+  color: #fff !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.story-video-sound-btn i {
+  pointer-events: none;
+}
+
+.story-video-sound-action,
+.story-video-play-action {
+  transition: opacity .2s ease;
+}
+
+/* ===============================================
+   STORY INFORMATION PANEL
+=============================================== */
 
 .story-bottom {
   position: absolute;
@@ -311,7 +417,9 @@ button {
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: background .2s ease, transform .2s ease;
+  transition:
+    background .2s ease,
+    transform .2s ease;
 }
 
 .story-read-more:hover {
@@ -338,11 +446,18 @@ button {
 }
 
 @keyframes swipeHint {
-  0%, 100% { transform: translateY(3px); }
-  50% { transform: translateY(-4px); }
+  0%, 100% {
+    transform: translateY(3px);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
 }
 
-/* BOTTOM NAVIGATION */
+/* ===============================================
+   BOTTOM NAVIGATION
+=============================================== */
 
 .stories-bottom-nav {
   position: fixed;
@@ -401,7 +516,9 @@ button {
   line-height: 1;
 }
 
-/* LOADING */
+/* ===============================================
+   LOADING
+=============================================== */
 
 .market-loading {
   position: fixed;
@@ -411,7 +528,9 @@ button {
   align-items: center;
   justify-content: center;
   background: #000;
-  transition: opacity .25s ease, visibility .25s ease;
+  transition:
+    opacity .25s ease,
+    visibility .25s ease;
 }
 
 .market-loading.hidden {
@@ -430,10 +549,14 @@ button {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* EMPTY AND ERROR STATES */
+/* ===============================================
+   EMPTY AND ERROR STATES
+=============================================== */
 
 .story-state {
   display: flex;
@@ -474,9 +597,12 @@ button {
   background: var(--story-red);
   color: #fff;
   font-weight: 700;
+  cursor: pointer;
 }
 
-/* OPTIONS MENU */
+/* ===============================================
+   OPTIONS MENU
+=============================================== */
 
 .story-options-menu {
   position: fixed;
@@ -513,7 +639,9 @@ button {
   background: #242424;
 }
 
-/* CREATE STORY MODAL */
+/* ===============================================
+   CREATE STORY MODAL
+=============================================== */
 
 .story-modal {
   position: fixed;
@@ -617,6 +745,10 @@ button {
   line-height: 1.6;
 }
 
+/* ===============================================
+   STORY UPLOAD
+=============================================== */
+
 .story-upload {
   display: flex;
   align-items: center;
@@ -642,10 +774,6 @@ button {
   gap: 4px;
 }
 
-  flex-direction: column;
-  gap: 4px;
-}
-
 .story-upload strong {
   font-size: 14px;
 }
@@ -660,18 +788,57 @@ button {
   font-size: 22px;
 }
 
-.story-preview-image {
-  display: block;
-  width: 100%;
-  max-height: 260px;
+/* ===============================================
+   STORY MEDIA PREVIEW
+=============================================== */
+
+.story-preview-wrap {
+  position: relative;
   margin: 0 0 18px;
-  border-radius: 13px;
-  object-fit: cover;
 }
 
-.story-preview-image[hidden] {
+.story-preview-wrap[hidden] {
   display: none;
 }
+
+.story-preview-image,
+.story-preview-video {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  margin: 0;
+  border-radius: 13px;
+  background: #000;
+  object-fit: contain;
+}
+
+.story-preview-image[hidden],
+.story-preview-video[hidden] {
+  display: none;
+}
+
+.remove-story-media {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid #444;
+  border-radius: 999px;
+  background: #202020;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.remove-story-media:hover {
+  border-color: var(--story-red);
+  color: var(--story-red);
+}
+
+/* ===============================================
+   STORY STATUS
+=============================================== */
 
 .story-status {
   min-height: 18px;
@@ -687,6 +854,10 @@ button {
 .story-status.success {
   color: #64d98a;
 }
+
+/* ===============================================
+   PUBLISH BUTTON
+=============================================== */
 
 .publish-story-btn {
   display: flex;
@@ -714,7 +885,9 @@ button {
   cursor: not-allowed;
 }
 
-/* TABLET AND MOBILE */
+/* ===============================================
+   TABLET AND MOBILE
+=============================================== */
 
 @media (max-width: 600px) {
   :root {
@@ -748,7 +921,11 @@ button {
   .story-actions {
     top: 12%;
     right: 15px;
-    gap: 35px;
+    gap: 25px;
+  }
+
+  .story-action {
+    gap: 5px;
   }
 
   .story-action button {
@@ -833,6 +1010,10 @@ button {
   }
 }
 
+/* ===============================================
+   SHORT SCREENS
+=============================================== */
+
 @media (max-height: 700px) {
   .story-bottom {
     padding-top: 17px;
@@ -857,52 +1038,55 @@ button {
   }
 }
 
-/* IMAGE + VIDEO STORY MEDIA */
-.story-feed-video {
-  display: block;
-  object-fit: cover;
+/* ===============================================
+   SMALL MOBILE SCREENS
+=============================================== */
+
+@media (max-width: 380px) {
+  .story-actions {
+    right: 10px;
+    gap: 20px;
+  }
+
+  .story-action button {
+    width: 38px;
+    height: 38px;
+    font-size: 28px;
+  }
+
+  .story-action span {
+    font-size: 11px;
+  }
+
+  .story-bottom {
+    padding-right: 17px;
+    padding-left: 17px;
+  }
+
+  .story-title {
+    font-size: 25px;
+  }
 }
 
-.story-preview-wrap {
-  position: relative;
-  margin: 0 0 18px;
-}
+/* ===============================================
+   REDUCED MOTION
+=============================================== */
 
-.story-preview-wrap[hidden] {
-  display: none;
-}
+@media (prefers-reduced-motion: reduce) {
+  .story-swipe-prompt i {
+    animation: none;
+  }
 
-.story-preview-wrap .story-preview-image,
-.story-preview-video {
-  display: block;
-  width: 100%;
-  max-height: 320px;
-  margin: 0;
-  border-radius: 13px;
-  background: #000;
-  object-fit: contain;
-}
+  .loader {
+    animation-duration: 2s;
+  }
 
-.story-preview-image[hidden],
-.story-preview-video[hidden] {
-  display: none;
-}
+  .video-feed {
+    scroll-behavior: auto;
+  }
 
-.remove-story-media {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 10px;
-  padding: 8px 12px;
-  border: 1px solid #444;
-  border-radius: 999px;
-  background: #202020;
-  color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.remove-story-media:hover {
-  border-color: var(--story-red);
-  color: var(--story-red);
+  .story-action button,
+  .story-read-more {
+    transition: none;
+  }
 }

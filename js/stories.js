@@ -1,6 +1,7 @@
 // ===============================================
 // VINDARR STORIES
-// Redesigned full-screen story experience
+// Full-screen story experience
+// Video playback with sound and manual controls
 // ===============================================
 
 'use strict';
@@ -72,7 +73,10 @@ function getStoryUsername(story) {
 }
 
 function getStoryMediaType(story) {
-  if (story.mediaType === 'video' || story.videoUrl) return 'video';
+  if (story.mediaType === 'video' || story.videoUrl) {
+    return 'video';
+  }
+
   return 'image';
 }
 
@@ -119,12 +123,9 @@ async function readError(response) {
     }
 
     return data.message || data.error || JSON.stringify(data);
+
   } catch {
-    try {
-      return await response.text();
-    } catch {
-      return 'Something went wrong. Please try again.';
-    }
+    return 'Something went wrong. Please try again.';
   }
 }
 
@@ -189,8 +190,10 @@ async function loadStories() {
 
     if (typeof result.hasMore === 'boolean') {
       hasMoreStories = result.hasMore;
+
     } else if (typeof result.total === 'number') {
       hasMoreStories = stories.length < result.total;
+
     } else {
       hasMoreStories = newStories.length > 0;
     }
@@ -201,8 +204,11 @@ async function loadStories() {
     console.error('Stories loading error:', error);
 
     if (page === 1) {
-      renderStoryError(error.message || 'Unable to load stories.');
+      renderStoryError(
+        error.message || 'Unable to load stories.'
+      );
     }
+
   } finally {
     loadingStories = false;
     setStoryLoading(false);
@@ -221,12 +227,21 @@ function renderStories() {
   if (!stories.length) {
     feed.innerHTML = `
       <section class="story-state">
+
         <i class="bi bi-camera-reels"></i>
+
         <h2>No stories yet</h2>
-        <p>Discover stories from the Vindarr community or publish the first one.</p>
+
+        <p>
+          Discover stories from the Vindarr community
+          or publish the first one.
+        </p>
+
         <button type="button" onclick="openStoryModal()">
-          <i class="bi bi-plus-lg"></i> Create a story
+          <i class="bi bi-plus-lg"></i>
+          Create a story
         </button>
+
       </section>
     `;
 
@@ -239,47 +254,104 @@ function renderStories() {
     const content = escapeStoryHtml(story.content || '');
     const username = escapeStoryHtml(getStoryUsername(story));
     const avatar = escapeStoryHtml(getStoryAvatar(story));
+
     const mediaType = getStoryMediaType(story);
     const mediaUrl = escapeStoryHtml(getStoryMediaUrl(story));
-    const date = escapeStoryHtml(storyDate(story.createdAt));
+
+    const date = escapeStoryHtml(
+      storyDate(story.createdAt)
+    );
 
     const savedStories = readSavedStories();
-    const isSaved = savedStories.includes(String(story.id));
+
+    const isSaved = savedStories.includes(
+      String(story.id)
+    );
 
     const activeDot = index % 7;
 
-    const progressDots = Array.from({ length: 7 }, (_, dotIndex) => `
-      <span class="story-progress-dot ${dotIndex === activeDot ? 'active' : ''}"></span>
-    `).join('');
+    const progressDots = Array.from(
+      { length: 7 },
+      (_, dotIndex) => `
+        <span class="story-progress-dot ${dotIndex === activeDot ? 'active' : ''}"></span>
+      `
+    ).join('');
+
+    const mediaMarkup = mediaType === 'video'
+      ? `
+        <video
+          class="story-feed-image story-feed-video"
+          src="${mediaUrl}"
+          playsinline
+          controls
+          loop
+          preload="${index === 0 ? 'auto' : 'metadata'}"
+          aria-label="${title}"
+        ></video>
+      `
+      : `
+        <img
+          src="${mediaUrl}"
+          class="story-feed-image"
+          alt="${title}"
+          loading="${index === 0 ? 'eager' : 'lazy'}"
+          onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1400&auto=format&fit=crop';"
+        >
+      `;
+
+    const videoActions = mediaType === 'video'
+      ? `
+        <div class="story-action story-video-play-action">
+
+          <button
+            type="button"
+            class="story-video-play-btn"
+            onclick="toggleStoryVideoPlayback('${id}', this)"
+            aria-label="Play video"
+            title="Play video"
+          >
+            <i class="bi bi-play-fill"></i>
+          </button>
+
+          <span>Play</span>
+
+        </div>
+
+        <div class="story-action story-video-sound-action">
+
+          <button
+            type="button"
+            class="story-video-sound-btn"
+            onclick="toggleStoryVideoSound('${id}', this)"
+            aria-label="Mute video"
+            title="Mute video"
+          >
+            <i class="bi bi-volume-up-fill"></i>
+          </button>
+
+          <span>Sound on</span>
+
+        </div>
+      `
+      : '';
 
     return `
-      <article class="story-feed-card" data-story-id="${id}">
+      <article
+        class="story-feed-card"
+        data-story-id="${id}"
+        data-media-type="${mediaType}"
+      >
 
-        ${mediaType === 'video' ? `
-          <video
-            class="story-feed-image story-feed-video"
-            src="${mediaUrl}"
-            playsinline
-            muted
-            loop
-            autoplay
-            preload="${index === 0 ? 'auto' : 'metadata'}"
-            aria-label="${title}"
-          ></video>
-        ` : `
-          <img
-            src="${mediaUrl}"
-            class="story-feed-image"
-            alt="${title}"
-            loading="${index === 0 ? 'eager' : 'lazy'}"
-            onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1400&auto=format&fit=crop';"
-          >
-        `}
+        ${mediaMarkup}
 
         <div class="story-feed-overlay"></div>
 
         <!-- Vindarr logo -->
-        <a class="story-brand" href="index.html" aria-label="Vindarr home">
+        <a
+          class="story-brand"
+          href="index.html"
+          aria-label="Vindarr home"
+        >
           vind<span>@</span>rr
         </a>
 
@@ -288,31 +360,41 @@ function renderStories() {
           ${progressDots}
         </div>
 
-        <!-- Share and save -->
+        <!-- Video, share and save controls -->
         <div class="story-actions">
 
+          ${videoActions}
+
           <div class="story-action">
+
             <button
               type="button"
               onclick="shareStory('${id}')"
               aria-label="Share story"
+              title="Share story"
             >
               <i class="bi bi-send"></i>
             </button>
+
             <span>Share</span>
+
           </div>
 
           <div class="story-action">
+
             <button
               type="button"
               class="${isSaved ? 'saved' : ''}"
               data-save-story="${id}"
               onclick="saveStory('${id}')"
               aria-label="${isSaved ? 'Remove saved story' : 'Save story'}"
+              title="${isSaved ? 'Remove saved story' : 'Save story'}"
             >
               <i class="bi ${isSaved ? 'bi-bookmark-fill' : 'bi-bookmark'}"></i>
             </button>
+
             <span>${isSaved ? 'Saved' : 'Save'}</span>
+
           </div>
 
         </div>
@@ -323,15 +405,18 @@ function renderStories() {
           <div class="story-user">
 
             <div class="story-avatar-wrap">
+
               <img
                 src="${avatar}"
                 class="story-avatar"
                 alt="${username}"
                 onerror="this.onerror=null;this.src='https://i.pravatar.cc/200';"
               >
+
               <span class="story-verified">
                 <i class="bi bi-check-lg"></i>
               </span>
+
             </div>
 
             <div>
@@ -364,7 +449,155 @@ function renderStories() {
     `;
   }).join('');
 
+  setupStoryVideoControls();
   setupStoryObserver();
+}
+
+// ===============================================
+// VIDEO CONTROLS
+// ===============================================
+
+function getStoryVideo(id) {
+  const storyId = String(id);
+
+  const card = Array.from(
+    document.querySelectorAll('.story-feed-card')
+  ).find(item => item.dataset.storyId === storyId);
+
+  if (!card) return null;
+
+  return card.querySelector('.story-feed-video');
+}
+
+function updateStoryVideoButtons(video) {
+  if (!video) return;
+
+  const card = video.closest('.story-feed-card');
+
+  if (!card) return;
+
+  const playButton = card.querySelector('.story-video-play-btn');
+  const playLabel = playButton?.parentElement?.querySelector('span');
+
+  if (playButton) {
+    const isPlaying = !video.paused && !video.ended;
+
+    playButton.innerHTML = `
+      <i class="bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}"></i>
+    `;
+
+    playButton.setAttribute(
+      'aria-label',
+      isPlaying ? 'Pause video' : 'Play video'
+    );
+
+    playButton.title = isPlaying ? 'Pause video' : 'Play video';
+  }
+
+  if (playLabel) {
+    playLabel.textContent =
+      !video.paused && !video.ended ? 'Pause' : 'Play';
+  }
+
+  const soundButton = card.querySelector('.story-video-sound-btn');
+  const soundLabel = soundButton?.parentElement?.querySelector('span');
+
+  if (soundButton) {
+    soundButton.innerHTML = `
+      <i class="bi ${video.muted ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'}"></i>
+    `;
+
+    soundButton.setAttribute(
+      'aria-label',
+      video.muted ? 'Unmute video' : 'Mute video'
+    );
+
+    soundButton.title = video.muted ? 'Unmute video' : 'Mute video';
+  }
+
+  if (soundLabel) {
+    soundLabel.textContent = video.muted ? 'Muted' : 'Sound on';
+  }
+}
+
+function setupStoryVideoControls() {
+  document.querySelectorAll('.story-feed-video').forEach(video => {
+    // Videos start with sound enabled.
+    video.muted = false;
+    video.defaultMuted = false;
+    video.volume = 1;
+
+    if (video.dataset.controlsBound === 'true') {
+      updateStoryVideoButtons(video);
+      return;
+    }
+
+    video.dataset.controlsBound = 'true';
+
+    video.addEventListener('play', () => {
+      updateStoryVideoButtons(video);
+    });
+
+    video.addEventListener('pause', () => {
+      updateStoryVideoButtons(video);
+    });
+
+    video.addEventListener('ended', () => {
+      updateStoryVideoButtons(video);
+    });
+
+    video.addEventListener('volumechange', () => {
+      updateStoryVideoButtons(video);
+    });
+
+    video.addEventListener('error', () => {
+      console.error(
+        'Unable to load story video:',
+        video.currentSrc || video.src
+      );
+    });
+
+    updateStoryVideoButtons(video);
+  });
+}
+
+// Play or pause an individual story video.
+async function toggleStoryVideoPlayback(id, button) {
+  const video = getStoryVideo(id);
+
+  if (!video) return;
+
+  if (video.paused || video.ended) {
+    try {
+      // Playback begins from the user's button click.
+      await video.play();
+
+    } catch (error) {
+      console.warn('Story video playback was blocked:', error);
+
+      updateStoryVideoButtons(video);
+    }
+
+  } else {
+    video.pause();
+  }
+
+  updateStoryVideoButtons(video);
+}
+
+// Mute or unmute an individual story video.
+function toggleStoryVideoSound(id, button) {
+  const video = getStoryVideo(id);
+
+  if (!video) return;
+
+  video.muted = !video.muted;
+
+  if (!video.muted) {
+    video.volume = 1;
+  }
+
+  updateStoryVideoButtons(video);
 }
 
 // ===============================================
@@ -378,12 +611,18 @@ function renderStoryError(message) {
 
   feed.innerHTML = `
     <section class="story-state">
+
       <i class="bi bi-exclamation-circle"></i>
+
       <h2>Stories unavailable</h2>
+
       <p>${escapeStoryHtml(message)}</p>
+
       <button type="button" onclick="refreshStories()">
-        <i class="bi bi-arrow-clockwise"></i> Try again
+        <i class="bi bi-arrow-clockwise"></i>
+        Try again
       </button>
+
     </section>
   `;
 }
@@ -402,28 +641,29 @@ function setupStoryObserver() {
   storyObserver = new IntersectionObserver(
     entries => {
       entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          currentStory = entry.target;
+        if (!entry.isIntersecting) return;
 
-          // Play the visible story video and pause videos outside the viewport.
-          document.querySelectorAll('.story-feed-video').forEach(video => {
-            const videoCard = video.closest('.story-feed-card');
-            if (videoCard === entry.target) {
-              video.play().catch(() => {});
-            } else {
-              video.pause();
-            }
-          });
+        currentStory = entry.target;
 
-          const id = entry.target.dataset.storyId;
+        // Pause videos belonging to stories outside the viewport.
+        // Do not autoplay the visible video. The user chooses when
+        // to start playback, so browsers can allow audio.
+        document.querySelectorAll('.story-feed-video').forEach(video => {
+          const videoCard = video.closest('.story-feed-card');
 
-          if (id) {
-            history.replaceState(
-              {},
-              '',
-              `${window.location.pathname}${window.location.search}`
-            );
+          if (videoCard !== entry.target) {
+            video.pause();
           }
+        });
+
+        const id = entry.target.dataset.storyId;
+
+        if (id) {
+          history.replaceState(
+            {},
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
         }
       });
     },
@@ -468,6 +708,11 @@ async function refreshStories() {
     menu.classList.remove('show');
   }
 
+  // Pause any videos before refreshing the feed.
+  document.querySelectorAll('.story-feed-video').forEach(video => {
+    video.pause();
+  });
+
   page = 1;
   hasMoreStories = true;
   stories = [];
@@ -492,7 +737,10 @@ function readSavedStories() {
       localStorage.getItem('savedStories') || '[]'
     );
 
-    return Array.isArray(saved) ? saved.map(String) : [];
+    return Array.isArray(saved)
+      ? saved.map(String)
+      : [];
+
   } catch {
     return [];
   }
@@ -500,6 +748,7 @@ function readSavedStories() {
 
 function saveStory(id) {
   const storyId = String(id);
+
   let saved = readSavedStories();
 
   const alreadySaved = saved.includes(storyId);
@@ -510,7 +759,10 @@ function saveStory(id) {
     saved.push(storyId);
   }
 
-  localStorage.setItem('savedStories', JSON.stringify(saved));
+  localStorage.setItem(
+    'savedStories',
+    JSON.stringify(saved)
+  );
 
   const button = document.querySelector(
     `[data-save-story="${CSS.escape(storyId)}"]`
@@ -522,6 +774,11 @@ function saveStory(id) {
     button.innerHTML = `
       <i class="bi ${!alreadySaved ? 'bi-bookmark-fill' : 'bi-bookmark'}"></i>
     `;
+
+    button.setAttribute(
+      'aria-label',
+      !alreadySaved ? 'Remove saved story' : 'Save story'
+    );
 
     const label = button.parentElement.querySelector('span');
 
@@ -537,6 +794,7 @@ function saveStory(id) {
 
 async function shareStory(id) {
   const url = new URL('story.html', window.location.href);
+
   url.searchParams.set('id', id);
 
   const shareData = {
@@ -553,19 +811,23 @@ async function shareStory(id) {
 
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(shareData.url);
+
       alert('Story link copied.');
       return;
     }
 
     const temporaryInput = document.createElement('textarea');
+
     temporaryInput.value = shareData.url;
     temporaryInput.style.position = 'fixed';
     temporaryInput.style.opacity = '0';
 
     document.body.appendChild(temporaryInput);
+
     temporaryInput.select();
 
     const copied = document.execCommand('copy');
+
     temporaryInput.remove();
 
     if (copied) {
@@ -586,7 +848,8 @@ async function shareStory(id) {
 // ===============================================
 
 function openStory(id) {
-  window.location.href = `story.html?id=${encodeURIComponent(id)}`;
+  window.location.href =
+    `story.html?id=${encodeURIComponent(id)}`;
 }
 
 // ===============================================
@@ -616,7 +879,9 @@ function openStoryModal() {
   if (!modal) return;
 
   modal.classList.add('show');
+
   modal.setAttribute('aria-hidden', 'false');
+
   document.body.style.overflow = 'hidden';
 
   setStoryStatus('');
@@ -632,7 +897,9 @@ function closeStoryModal() {
   if (!modal) return;
 
   modal.classList.remove('show');
+
   modal.setAttribute('aria-hidden', 'true');
+
   document.body.style.overflow = '';
 }
 
@@ -642,17 +909,25 @@ function closeStoryModal() {
 
 function setupStoryImagePreview() {
   const input = document.getElementById('storyImage');
+
   const imagePreview = document.getElementById('storyPreview');
+
   const videoPreview = document.getElementById('storyVideoPreview');
+
   const previewWrap = document.getElementById('storyPreviewWrap');
 
-  if (!input || !imagePreview || !videoPreview || !previewWrap) return;
+  if (!input || !imagePreview || !videoPreview || !previewWrap) {
+    return;
+  }
 
   input.addEventListener('change', () => {
     const file = input.files?.[0];
+
     const previousUrl = input.dataset.objectUrl;
 
-    if (previousUrl) URL.revokeObjectURL(previousUrl);
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
 
     delete input.dataset.objectUrl;
 
@@ -661,22 +936,34 @@ function setupStoryImagePreview() {
     if (!file) return;
 
     const isImage = file.type.startsWith('image/');
+
     const isVideo = file.type.startsWith('video/');
 
     if (!isImage && !isVideo) {
       input.value = '';
-      setStoryStatus('Please choose a valid image or video file.', 'error');
+
+      setStoryStatus(
+        'Please choose a valid image or video file.',
+        'error'
+      );
+
       return;
     }
 
-    // Match the backend limits: 10 MB for images and 100 MB for videos.
-    const maxSize = isVideo ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+    // Backend limits:
+    // Images: 10 MB
+    // Videos: 100 MB
+    const maxSize = isVideo
+      ? 100 * 1024 * 1024
+      : 10 * 1024 * 1024;
 
     if (file.size > maxSize) {
       input.value = '';
 
       setStoryStatus(
-        isVideo ? 'Video must not exceed 100 MB.' : 'Image must not exceed 10 MB.',
+        isVideo
+          ? 'Video must not exceed 100 MB.'
+          : 'Image must not exceed 10 MB.',
         'error'
       );
 
@@ -690,6 +977,7 @@ function setupStoryImagePreview() {
     if (isImage) {
       imagePreview.src = objectUrl;
       imagePreview.hidden = false;
+
     } else {
       videoPreview.src = objectUrl;
       videoPreview.hidden = false;
@@ -697,13 +985,16 @@ function setupStoryImagePreview() {
     }
 
     previewWrap.hidden = false;
+
     setStoryStatus('');
   });
 }
 
 function clearStoryPreviewElements() {
   const imagePreview = document.getElementById('storyPreview');
+
   const videoPreview = document.getElementById('storyVideoPreview');
+
   const previewWrap = document.getElementById('storyPreviewWrap');
 
   if (imagePreview) {
@@ -718,14 +1009,19 @@ function clearStoryPreviewElements() {
     videoPreview.hidden = true;
   }
 
-  if (previewWrap) previewWrap.hidden = true;
+  if (previewWrap) {
+    previewWrap.hidden = true;
+  }
 }
 
 function clearStoryMedia() {
   const input = document.getElementById('storyImage');
+
   const objectUrl = input?.dataset.objectUrl;
 
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  if (objectUrl) {
+    URL.revokeObjectURL(objectUrl);
+  }
 
   if (input) {
     input.value = '';
@@ -733,6 +1029,7 @@ function clearStoryMedia() {
   }
 
   clearStoryPreviewElements();
+
   setStoryStatus('');
 }
 
@@ -744,12 +1041,17 @@ async function publishStory() {
   if (publishingStory) return;
 
   const titleInput = document.getElementById('storyTitle');
+
   const contentInput = document.getElementById('storyContent');
+
   const mediaInput = document.getElementById('storyImage');
+
   const button = document.querySelector('.publish-story-btn');
 
   const title = titleInput?.value.trim() || '';
+
   const content = contentInput?.value.trim() || '';
+
   const media = mediaInput?.files?.[0];
 
   if (!getToken()) {
@@ -759,46 +1061,68 @@ async function publishStory() {
 
   if (!title) {
     setStoryStatus('Please enter a story title.', 'error');
+
     titleInput?.focus();
+
     return;
   }
 
   if (!content) {
     setStoryStatus('Please write your story.', 'error');
+
     contentInput?.focus();
+
     return;
   }
 
   if (!media) {
-    setStoryStatus('Please choose an image or video for your story.', 'error');
+    setStoryStatus(
+      'Please choose an image or video for your story.',
+      'error'
+    );
+
     return;
   }
 
   const isImage = media.type.startsWith('image/');
+
   const isVideo = media.type.startsWith('video/');
 
   if (!isImage && !isVideo) {
-    setStoryStatus('Only image and video files are supported.', 'error');
+    setStoryStatus(
+      'Only image and video files are supported.',
+      'error'
+    );
+
     return;
   }
 
-  const maxSize = isVideo ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+  const maxSize = isVideo
+    ? 100 * 1024 * 1024
+    : 10 * 1024 * 1024;
 
   if (media.size > maxSize) {
     setStoryStatus(
-      isVideo ? 'Video must not exceed 100 MB.' : 'Image must not exceed 10 MB.',
+      isVideo
+        ? 'Video must not exceed 100 MB.'
+        : 'Image must not exceed 10 MB.',
       'error'
     );
+
     return;
   }
 
   const formData = new FormData();
 
   formData.append('title', title);
+
   formData.append('content', content);
 
-  // Must match the backend FileFieldsInterceptor field names.
-  formData.append(isVideo ? 'video' : 'image', media);
+  // These names must match the backend FileFieldsInterceptor.
+  formData.append(
+    isVideo ? 'video' : 'image',
+    media
+  );
 
   publishingStory = true;
 
@@ -814,27 +1138,38 @@ async function publishStory() {
   setStoryStatus('Uploading your story...');
 
   try {
-    const response = await fetch(`${API_BASE_URL}/stories`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${getToken()}`
-      },
-      body: formData
-    });
+    const response = await fetch(
+      `${API_BASE_URL}/stories`,
+      {
+        method: 'POST',
+
+        headers: {
+          Authorization: `Bearer ${getToken()}`
+        },
+
+        body: formData
+      }
+    );
 
     if (!response.ok) {
       throw new Error(await readError(response));
     }
 
     titleInput.value = '';
+
     contentInput.value = '';
 
     clearStoryMedia();
 
-    setStoryStatus('Your story has been published.', 'success');
+    setStoryStatus(
+      'Your story has been published.',
+      'success'
+    );
 
     page = 1;
+
     hasMoreStories = true;
+
     stories = [];
 
     const feed = storyFeed();
@@ -855,7 +1190,8 @@ async function publishStory() {
     console.error('Publish story error:', error);
 
     setStoryStatus(
-      error.message || 'Unable to publish your story. Please try again.',
+      error.message ||
+      'Unable to publish your story. Please try again.',
       'error'
     );
 
@@ -887,9 +1223,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const feed = storyFeed();
 
   if (feed) {
-    feed.addEventListener('scroll', handleStoryScroll, {
-      passive: true
-    });
+    feed.addEventListener(
+      'scroll',
+      handleStoryScroll,
+      { passive: true }
+    );
   }
 
   // Close the options menu when clicking outside it.

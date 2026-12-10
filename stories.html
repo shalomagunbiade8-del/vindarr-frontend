@@ -23,29 +23,52 @@
   <!-- Create story modal -->
   <div id="storyModal" class="story-modal" aria-hidden="true">
     <div class="story-modal-content" role="dialog" aria-modal="true" aria-labelledby="createStoryHeading">
+
       <div class="story-modal-top">
         <div>
           <span class="modal-eyebrow">VINDARR STORIES</span>
           <h2 id="createStoryHeading">Create a story</h2>
         </div>
-        <button type="button" class="close-modal-btn" onclick="closeStoryModal()" aria-label="Close">
+
+        <button
+          type="button"
+          class="close-modal-btn"
+          onclick="closeStoryModal()"
+          aria-label="Close"
+        >
           <i class="bi bi-x-lg"></i>
         </button>
       </div>
 
       <label class="modal-field-label" for="storyTitle">Story title</label>
-      <input id="storyTitle" class="story-input" type="text" maxlength="150" placeholder="Give your story a title">
+
+      <input
+        id="storyTitle"
+        class="story-input"
+        type="text"
+        maxlength="150"
+        placeholder="Give your story a title"
+      >
 
       <label class="modal-field-label" for="storyContent">Your story</label>
-      <textarea id="storyContent" class="story-textarea" maxlength="10000" placeholder="Tell people what makes this story worth discovering..."></textarea>
+
+      <textarea
+        id="storyContent"
+        class="story-textarea"
+        maxlength="10000"
+        placeholder="Tell people what makes this story worth discovering..."
+      ></textarea>
 
       <label class="story-upload" for="storyImage">
         <i class="bi bi-images"></i>
+
         <span>
           <strong>Choose story media</strong>
           <small>Select an image or video for your story</small>
         </span>
+
         <i class="bi bi-plus-circle upload-plus"></i>
+
         <input
           type="file"
           id="storyImage"
@@ -55,53 +78,72 @@
       </label>
 
       <div id="storyPreviewWrap" class="story-preview-wrap" hidden>
+
         <img
           id="storyPreview"
           class="story-preview-image"
           alt="Story image preview"
           hidden
         >
+
         <video
           id="storyVideoPreview"
           class="story-preview-video"
           controls
           playsinline
-          muted
+          preload="metadata"
           hidden
         ></video>
+
         <button
           type="button"
           id="removeStoryMedia"
           class="remove-story-media"
           onclick="clearStoryMedia()"
         >
-          <i class="bi bi-x-circle"></i> Remove media
+          <i class="bi bi-x-circle"></i>
+          Remove media
         </button>
+
       </div>
 
       <p id="storyStatus" class="story-status" aria-live="polite"></p>
 
-      <button class="publish-story-btn" type="button" onclick="publishStory()">
+      <button
+        class="publish-story-btn"
+        type="button"
+        onclick="publishStory()"
+      >
         <i class="bi bi-plus-lg"></i>
         Publish Story
       </button>
+
     </div>
   </div>
 
-  <!-- Existing options menu, opened from the story header menu button -->
+  <!-- Story options menu -->
   <div id="storyMenu" class="story-options-menu">
+
     <button type="button" onclick="refreshStories()">
-      <i class="bi bi-arrow-clockwise"></i> Refresh stories
+      <i class="bi bi-arrow-clockwise"></i>
+      Refresh stories
     </button>
+
     <button type="button" onclick="window.location='saved.html'">
-      <i class="bi bi-bookmark"></i> Saved stories
+      <i class="bi bi-bookmark"></i>
+      Saved stories
     </button>
+
     <button type="button" onclick="window.location='profile.html'">
-      <i class="bi bi-person"></i> My profile
+      <i class="bi bi-person"></i>
+      My profile
     </button>
+
   </div>
 
+  <!-- Bottom navigation -->
   <nav class="stories-bottom-nav" aria-label="Main navigation">
+
     <a href="discover.html" class="stories-nav-item">
       <i class="bi bi-search"></i>
       <span>Search</span>
@@ -112,20 +154,32 @@
       <span>Mall</span>
     </a>
 
-    <button type="button" class="stories-nav-item publish-nav-item" onclick="openStoryModal()">
-      <span class="publish-nav-icon"><i class="bi bi-plus-lg"></i></span>
+    <button
+      type="button"
+      class="stories-nav-item publish-nav-item"
+      onclick="openStoryModal()"
+    >
+      <span class="publish-nav-icon">
+        <i class="bi bi-plus-lg"></i>
+      </span>
       <span>Publish</span>
     </button>
 
-    <a href="stories.html" class="stories-nav-item active" aria-current="page">
+    <a
+      href="stories.html"
+      class="stories-nav-item active"
+      aria-current="page"
+    >
       <i class="bi bi-camera-reels"></i>
       <span>Stories</span>
     </a>
+
   </nav>
 
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/stories.js"></script>
+
 </body>
 </html>
