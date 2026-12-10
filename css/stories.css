@@ -1090,3 +1090,324 @@ button {
     transition: none;
   }
 }
+
+
+
+/* ===============================================
+   VINDARR STORIES — COMPACT DESCRIPTION OVERLAY
+   Keeps the video as the main focus.
+   Add this at the VERY END of stories.css
+=============================================== */
+
+/* Give the video the full available story area */
+.story-feed-card {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.story-feed-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+}
+
+/* Keep the video visible without stretching it */
+.story-feed-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  background: #000;
+}
+
+/* Lighter gradient: don't darken the entire video */
+.story-feed-overlay {
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(0,0,0,.42) 0%,
+      transparent 22%
+    ),
+    linear-gradient(
+      to top,
+      rgba(0,0,0,.72) 0%,
+      rgba(0,0,0,.30) 13%,
+      transparent 34%
+    );
+}
+
+/* ===============================================
+   COMPACT BOTTOM DESCRIPTION
+=============================================== */
+
+.story-bottom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 8;
+
+  /* Much smaller panel */
+  padding: 12px 28px 13px;
+
+  border-radius: 15px 15px 0 0;
+
+  /* Transparent background allows the video to show */
+  background: linear-gradient(
+    to bottom,
+    rgba(8,8,8,.42),
+    rgba(0,0,0,.78)
+  );
+
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+/* Smaller profile row */
+.story-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+}
+
+.story-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.story-verified {
+  width: 15px;
+  height: 15px;
+  font-size: 8px;
+}
+
+.story-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.story-date {
+  margin-top: 1px;
+  font-size: 10px;
+}
+
+/* Compact story title */
+.story-title {
+  max-width: calc(100% - 75px);
+  margin: 0 0 4px;
+
+  font-size: clamp(16px, 2.2vw, 22px);
+  line-height: 1.2;
+  letter-spacing: -.3px;
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+/* Only show one short line of the description */
+.story-description {
+  max-width: calc(100% - 75px);
+  margin: 0;
+
+  font-size: 12px;
+  line-height: 1.35;
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+/* Small Read More button */
+.story-read-more {
+  min-height: 30px;
+  margin-top: 7px;
+  padding: 0 16px;
+
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Remove the large swipe instruction from the video area */
+.story-swipe-prompt {
+  display: none;
+}
+
+/* Keep action buttons above the description */
+.story-actions {
+  z-index: 15;
+}
+
+/* ===============================================
+   MOBILE
+=============================================== */
+
+@media (max-width: 600px) {
+
+  .story-feed-card {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .story-bottom {
+    padding:
+      9px
+      17px
+      max(12px, env(safe-area-inset-bottom));
+
+    border-radius: 12px 12px 0 0;
+
+    background: linear-gradient(
+      to bottom,
+      rgba(8,8,8,.35),
+      rgba(0,0,0,.76)
+    );
+
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .story-user {
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .story-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .story-name {
+    font-size: 12px;
+  }
+
+  .story-date {
+    font-size: 9px;
+  }
+
+  .story-title {
+    max-width: calc(100% - 55px);
+    margin-bottom: 3px;
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  .story-description {
+    max-width: calc(100% - 55px);
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .story-read-more {
+    min-height: 27px;
+    margin-top: 6px;
+    padding: 0 13px;
+    font-size: 11px;
+  }
+
+  .story-actions {
+    top: 25%;
+    right: 10px;
+    gap: 17px;
+  }
+
+  .story-action button {
+    width: 39px;
+    height: 39px;
+    font-size: 27px;
+  }
+
+  .story-action span {
+    font-size: 10px;
+  }
+
+}
+
+/* ===============================================
+   VERY SHORT SCREENS
+=============================================== */
+
+@media (max-height: 600px) {
+
+  .story-bottom {
+    padding-top: 7px;
+    padding-bottom: 8px;
+  }
+
+  .story-user {
+    margin-bottom: 3px;
+  }
+
+  .story-avatar {
+    width: 27px;
+    height: 27px;
+  }
+
+  .story-title {
+    font-size: 15px;
+  }
+
+  .story-description {
+    font-size: 10px;
+  }
+
+  .story-read-more {
+    min-height: 24px;
+    margin-top: 4px;
+  }
+
+}
+
+/* ===============================================
+   SMALL MOBILE
+=============================================== */
+
+@media (max-width: 380px) {
+
+  .story-bottom {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .story-title {
+    font-size: 15px;
+  }
+
+  .story-actions {
+    right: 7px;
+    gap: 14px;
+  }
+
+  .story-action button {
+    width: 35px;
+    height: 35px;
+    font-size: 24px;
+  }
+
+}
+
+/* Prevent the description panel from blocking video controls */
+.story-bottom {
+  pointer-events: none;
+}
+
+.story-bottom button,
+.story-bottom a {
+  pointer-events: auto;
+}
+
+/* Keep all video controls clickable */
+.story-feed-video {
+  pointer-events: auto;
+}
