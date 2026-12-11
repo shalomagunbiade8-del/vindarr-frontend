@@ -1,0 +1,327 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Discover jobs and talent through video on Vindarr Jobs.">
+  <link rel="icon" href="./VLOGO.jpg" type="image/jpg">
+  <title>Vindarr Jobs</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/jobs.css">
+</head>
+
+<body class="jobs-page">
+
+  <main class="jobs-app">
+
+    <!-- FEED HEADER -->
+    <header class="jobs-header">
+      <div class="jobs-brand">
+        <a href="index.html" class="jobs-logo">
+          vind<span>@</span>rr Jobs
+          <i class="bi bi-patch-check-fill"></i>
+        </a>
+      </div>
+
+      <button
+        class="publish-icon"
+        id="openPublishBtn"
+        type="button"
+        aria-label="Publish a job or talent post"
+        title="Publish"
+      >
+        <i class="bi bi-plus-lg"></i>
+      </button>
+    </header>
+
+    <!-- CATEGORY TABS -->
+    <nav class="jobs-tabs" aria-label="Jobs categories">
+      <button class="jobs-tab active" data-type="all" type="button">
+        For You
+      </button>
+
+      <button class="jobs-tab" data-type="job" type="button">
+        Jobs
+      </button>
+
+      <button class="jobs-tab" data-type="talent" type="button">
+        Talent
+      </button>
+    </nav>
+
+    <!-- SEARCH -->
+    <div class="jobs-search-wrap">
+      <i class="bi bi-search"></i>
+      <input
+        type="search"
+        id="jobsSearch"
+        placeholder="Search jobs, skills, companies or talent..."
+        autocomplete="off"
+      >
+      <button id="clearJobsSearch" type="button" aria-label="Clear search">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <!-- VIDEO FEED -->
+    <section class="jobs-feed" id="jobsFeed" aria-live="polite">
+      <div class="jobs-loading">
+        <span class="jobs-spinner"></span>
+        <p>Finding opportunities for you...</p>
+      </div>
+    </section>
+
+    <div id="jobsLoadTrigger" class="jobs-load-trigger"></div>
+
+    <!-- EMPTY / ERROR MESSAGE -->
+    <div id="jobsMessage" class="jobs-message hidden"></div>
+
+  </main>
+
+  <!-- FULL SCREEN PUBLISH MODAL -->
+  <section
+    class="jobs-publish-modal"
+    id="jobsPublishModal"
+    aria-hidden="true"
+  >
+    <div class="publish-modal-header">
+      <button
+        type="button"
+        class="publish-back-btn"
+        id="closePublishBtn"
+        aria-label="Close publishing"
+      >
+        <i class="bi bi-arrow-left"></i>
+      </button>
+
+      <div>
+        <h2>Create a post</h2>
+        <p>Connect opportunities with people.</p>
+      </div>
+
+      <div class="publish-header-spacer"></div>
+    </div>
+
+    <div class="publish-modal-content">
+
+      <!-- POST TYPE -->
+      <div class="publish-type-section">
+        <h3>What would you like to publish?</h3>
+
+        <div class="publish-type-options">
+          <button
+            type="button"
+            class="publish-type-option active"
+            data-post-type="job"
+          >
+            <i class="bi bi-briefcase-fill"></i>
+            <strong>List a Job</strong>
+            <span>Find the right person for an opportunity.</span>
+          </button>
+
+          <button
+            type="button"
+            class="publish-type-option"
+            data-post-type="talent"
+          >
+            <i class="bi bi-person-video3"></i>
+            <strong>Showcase Talent</strong>
+            <span>Let employers discover your skills.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PUBLISH FORM -->
+      <form id="jobsPublishForm" enctype="multipart/form-data">
+
+        <input type="hidden" name="postType" id="publishPostType" value="job">
+
+        <div class="publish-form-grid">
+
+          <div class="publish-field full-width">
+            <label for="jobTitle">Title *</label>
+            <input
+              type="text"
+              id="jobTitle"
+              name="title"
+              maxlength="150"
+              placeholder="e.g. Product Design Intern"
+              required
+            >
+          </div>
+
+          <div class="publish-field full-width">
+            <label for="jobDescription">Description *</label>
+            <textarea
+              id="jobDescription"
+              name="description"
+              rows="5"
+              maxlength="5000"
+              placeholder="Describe the role, opportunity or your professional skills..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="publish-field">
+            <label for="jobOrganization" id="organizationLabel">Company / Organization</label>
+            <input
+              type="text"
+              id="jobOrganization"
+              name="organization"
+              placeholder="Company name"
+            >
+          </div>
+
+          <div class="publish-field">
+            <label for="jobLocation">Location</label>
+            <input
+              type="text"
+              id="jobLocation"
+              name="location"
+              placeholder="e.g. Lagos, Nigeria"
+            >
+          </div>
+
+          <div class="publish-field" id="salaryField">
+            <label for="jobSalary">Salary / Compensation</label>
+            <input
+              type="text"
+              id="jobSalary"
+              name="salary"
+              placeholder="e.g. ₦200,000/month"
+            >
+          </div>
+
+          <div class="publish-field" id="employmentField">
+            <label for="jobEmploymentType">Employment Type</label>
+            <select id="jobEmploymentType" name="employmentType">
+              <option value="">Select type</option>
+              <option value="Full-time">Full-time</option>
+              <option value="Part-time">Part-time</option>
+              <option value="Contract">Contract</option>
+              <option value="Internship">Internship</option>
+              <option value="Remote">Remote</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Freelance">Freelance</option>
+            </select>
+          </div>
+
+          <div class="publish-field full-width">
+            <label for="jobEmail" id="emailLabel">Application Email *</label>
+            <input
+              type="email"
+              id="jobEmail"
+              name="email"
+              placeholder="name@example.com"
+              required
+            >
+            <small id="emailHelp">
+              Applicants will use this email address to contact you.
+            </small>
+          </div>
+
+          <div class="publish-field full-width" id="skillsField">
+            <label for="jobSkills">Skills</label>
+            <input
+              type="text"
+              id="jobSkills"
+              name="skills"
+              placeholder="e.g. UI Design, Figma, Research, Prototyping"
+            >
+            <small>Separate skills with commas.</small>
+          </div>
+
+          <!-- VIDEO -->
+          <div class="publish-field full-width">
+            <label for="jobVideo">Upload Video *</label>
+
+            <div class="upload-dropzone" id="videoDropzone">
+              <input
+                type="file"
+                id="jobVideo"
+                name="video"
+                accept="video/*"
+                required
+              >
+
+              <i class="bi bi-camera-video-fill"></i>
+              <strong>Choose your video</strong>
+              <span>MP4, MOV or other supported video formats · Max 100 MB</span>
+            </div>
+
+            <video
+              id="jobVideoPreview"
+              class="publish-video-preview hidden"
+              controls
+              playsinline
+              preload="metadata"
+            ></video>
+
+            <button
+              type="button"
+              id="removeVideoBtn"
+              class="remove-upload-btn hidden"
+            >
+              <i class="bi bi-trash"></i> Remove video
+            </button>
+          </div>
+
+          <!-- CV: TALENT ONLY -->
+          <div class="publish-field full-width hidden" id="cvField">
+            <label for="talentCv">Attach CV (PDF) *</label>
+
+            <div class="cv-upload-box">
+              <input
+                type="file"
+                id="talentCv"
+                name="cv"
+                accept="application/pdf,.pdf"
+              >
+
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+
+              <div>
+                <strong id="cvFileName">Choose your CV document</strong>
+                <span>PDF only · Max 10 MB</span>
+              </div>
+
+              <i class="bi bi-upload"></i>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="publish-form-footer">
+          <p id="publishStatus" role="status"></p>
+
+          <button type="submit" id="publishSubmitBtn">
+            <i class="bi bi-send-fill"></i>
+            <span>Publish Job</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+
+  <!-- VIDEO DETAIL / DESCRIPTION MODAL -->
+  <section class="job-detail-modal" id="jobDetailModal" aria-hidden="true">
+    <div class="job-detail-panel">
+      <button class="detail-close-btn" id="closeDetailBtn" type="button">
+        <i class="bi bi-x-lg"></i>
+      </button>
+
+      <div id="jobDetailContent"></div>
+    </div>
+  </section>
+
+  <!-- SCRIPTS -->
+  <script src="js/config.js"></script>
+  <script src="js/jobs.js"></script>
+
+</body>
+</html>
