@@ -236,62 +236,92 @@
           </div>
 
           <!-- VIDEO -->
-          <div class="publish-field full-width">
-            <label for="jobVideo">Upload Video *</label>
+          <!-- VIDEO UPLOAD AND PREVIEW -->
+<div class="publish-field full-width">
+  <label for="jobVideo">Upload Video *</label>
 
-            <div class="upload-dropzone" id="videoDropzone">
-              <input
-                type="file"
-                id="jobVideo"
-                name="video"
-                accept="video/*"
-                required
-              >
+  <div class="upload-dropzone" id="videoDropzone">
+    <input
+      type="file"
+      id="jobVideo"
+      name="video"
+      accept="video/*"
+      required
+    >
 
-              <i class="bi bi-camera-video-fill"></i>
-              <strong>Choose your video</strong>
-              <span>MP4, MOV or other supported video formats · Max 100 MB</span>
-            </div>
+    <i class="bi bi-camera-video-fill"></i>
+    <strong>Choose your video</strong>
+    <span>MP4, MOV or other supported video formats · Max 100 MB</span>
+  </div>
 
-            <video
-              id="jobVideoPreview"
-              class="publish-video-preview hidden"
-              controls
-              playsinline
-              preload="metadata"
-            ></video>
+  <div id="videoPreviewContainer" class="upload-preview-container hidden">
+    <div class="upload-preview-heading">
+      <strong><i class="bi bi-play-circle-fill"></i> Video preview</strong>
+      <span>You can watch your video before publishing.</span>
+    </div>
 
-            <button
-              type="button"
-              id="removeVideoBtn"
-              class="remove-upload-btn hidden"
-            >
-              <i class="bi bi-trash"></i> Remove video
-            </button>
-          </div>
+    <video
+      id="jobVideoPreview"
+      controls
+      playsinline
+      preload="metadata"
+    ></video>
 
-          <!-- CV: TALENT ONLY -->
-          <div class="publish-field full-width hidden" id="cvField">
-            <label for="talentCv">Attach CV (PDF) *</label>
+    <button
+      type="button"
+      id="removeVideoBtn"
+      class="remove-upload-btn"
+    >
+      <i class="bi bi-trash"></i> Remove video
+    </button>
+  </div>
+</div>
 
-            <div class="cv-upload-box">
-              <input
-                type="file"
-                id="talentCv"
-                name="cv"
-                accept="application/pdf,.pdf"
-              >
+  
+          <!-- CV UPLOAD AND PDF PREVIEW: TALENT ONLY -->
+<div class="publish-field full-width hidden" id="cvField">
+  <label for="talentCv">Attach CV (PDF) *</label>
 
-              <i class="bi bi-file-earmark-pdf-fill"></i>
+  <div class="cv-upload-box">
+    <input
+      type="file"
+      id="talentCv"
+      name="cv"
+      accept="application/pdf,.pdf"
+    >
 
-              <div>
-                <strong id="cvFileName">Choose your CV document</strong>
-                <span>PDF only · Max 10 MB</span>
-              </div>
+    <i class="bi bi-file-earmark-pdf-fill"></i>
 
-              <i class="bi bi-upload"></i>
-            </div>
-          </div>
+    <div>
+      <strong id="cvFileName">Choose your CV document</strong>
+      <span>PDF only · Max 10 MB</span>
+    </div>
+
+    <i class="bi bi-upload"></i>
+  </div>
+
+  <!-- PDF PREVIEW -->
+  <div id="cvPreviewContainer" class="upload-preview-container hidden">
+    <div class="upload-preview-heading">
+      <strong><i class="bi bi-file-earmark-pdf-fill"></i> CV preview</strong>
+      <span>Review your CV before publishing.</span>
+    </div>
+
+    <iframe
+      id="cvPreview"
+      title="CV document preview"
+      class="cv-preview-frame"
+    ></iframe>
+
+    <button
+      type="button"
+      id="removeCvBtn"
+      class="remove-upload-btn"
+    >
+      <i class="bi bi-trash"></i> Remove CV
+    </button>
+  </div>
+</div>
 
         </div>
 
