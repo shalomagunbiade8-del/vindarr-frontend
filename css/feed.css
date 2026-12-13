@@ -1,1140 +1,900 @@
+
 /* =========================================
-   VINDARR IMMERSIVE VIDEO FEED
+   VINDARR — IMMERSIVE GENERAL FEED
+   Full-screen video discovery experience
 ========================================= */
 
+:root {
+  --feed-black: #000;
+  --feed-red: #d10000;
+  --feed-white: #fff;
+  --feed-glass: rgba(255, 255, 255, .18);
+  --feed-border: rgba(255, 255, 255, .25);
+}
 
 /* =========================================
    RESET
 ========================================= */
 
-html,
-body{
-
-  width:100%;
-  height:100%;
-
-  margin:0;
-  padding:0;
-
-  overflow:hidden;
-
-  background:#000;
-
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-
+* {
+  box-sizing: border-box;
 }
 
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--feed-black);
+  font-family: Inter, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
 
 /* =========================================
    FEED
 ========================================= */
 
-#feed{
-
-  position:fixed;
-
-  inset:0;
-
-  width:100vw;
-  height:100vh;
-
-  overflow-y:auto;
-  overflow-x:hidden;
-
-  background:#000;
-
-  scroll-snap-type:y mandatory;
-
-  scroll-behavior:smooth;
-
-  overscroll-behavior-y:contain;
-
-  scrollbar-width:none;
-
-  z-index:1;
-
+#feed {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--feed-black);
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  z-index: 1;
 }
 
-
-#feed::-webkit-scrollbar{
-
-  display:none;
-
+#feed::-webkit-scrollbar {
+  display: none;
 }
-
 
 /* =========================================
    VIDEO CARD
 ========================================= */
 
-.video-card{
-
-  position:relative;
-
-  width:100vw;
-  height:100vh;
-
-  min-height:100vh;
-
-  overflow:hidden;
-
-  background:#000;
-
-  scroll-snap-align:start;
-
-  scroll-snap-stop:always;
-
+.video-card {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+  background: var(--feed-black);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
-
 
 /* =========================================
-   VIDEO
+   VIDEO AND IMAGE
 ========================================= */
 
-.feed-video{
-
-  position:absolute;
-
-  inset:0;
-
-  width:100%;
-  height:100%;
-
-  object-fit:cover;
-
-  background:#000;
-
+.feed-video,
+.feed-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--feed-black);
 }
-
-
-/* =========================================
-   IMAGE
-========================================= */
-
-.feed-image{
-
-  position:absolute;
-
-  inset:0;
-
-  width:100%;
-  height:100%;
-
-  object-fit:cover;
-
-  background:#000;
-
-}
-
 
 /* =========================================
    GRADIENT
 ========================================= */
 
-.feed-video-gradient{
-
-  position:absolute;
-
-  inset:0;
-
-  pointer-events:none;
-
+.feed-video-gradient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background:
-
     linear-gradient(
       to bottom,
-      rgba(0,0,0,.28) 0%,
-      rgba(0,0,0,0) 20%,
-      rgba(0,0,0,.05) 50%,
-      rgba(0,0,0,.78) 100%
+      rgba(0, 0, 0, .48) 0%,
+      rgba(0, 0, 0, .08) 22%,
+      rgba(0, 0, 0, .02) 48%,
+      rgba(0, 0, 0, .82) 100%
     );
-
-  z-index:5;
-
+  z-index: 5;
 }
-
 
 /* =========================================
    TOP CONTROLS
 ========================================= */
 
 .feed-top-bar,
-.video-card-top{
-
-  position:absolute;
-
-  top:18px;
-
-  left:18px;
-
-  right:18px;
-
-  display:flex;
-
-  align-items:center;
-
-  justify-content:space-between;
-
-  z-index:100;
-
+.video-card-top {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 100;
 }
 
+/* =========================================
+   SEARCH BAR
+   Wrap the search control in an element
+   using .feed-search-bar.
+========================================= */
+
+.feed-search-bar {
+  flex: 1;
+  min-width: 0;
+  height: 49px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 16px;
+  border: 1px solid var(--feed-border);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, .22);
+  color: #fff;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 5px 22px rgba(0, 0, 0, .18);
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.feed-search-bar:hover {
+  background: rgba(255, 255, 255, .3);
+}
+
+.feed-search-bar:active {
+  transform: scale(.98);
+}
+
+.feed-search-bar i {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: #fff;
+}
+
+.feed-search-bar span {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, .9);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 /* =========================================
-   GLASS BUTTON
+   SEARCH BAR AS LINK
+========================================= */
+
+a.feed-search-bar {
+  text-decoration: none;
+}
+
+/* =========================================
+   GLASS BUTTONS
 ========================================= */
 
 .feed-top-button,
-.glass-circle{
-
-  position:relative;
-
-  width:50px;
-  height:50px;
-
-  display:flex;
-
-  align-items:center;
-  justify-content:center;
-
-  border:0;
-
-  border-radius:50%;
-
-  background:
-    rgba(255,255,255,.38);
-
-  backdrop-filter:
-    blur(18px);
-
-  -webkit-backdrop-filter:
-    blur(18px);
-
-  color:#111;
-
-  font-size:21px;
-
-  cursor:pointer;
-
-  box-shadow:
-    0 4px 20px rgba(0,0,0,.12);
-
+.glass-circle {
+  position: relative;
+  flex-shrink: 0;
+  width: 49px;
+  height: 49px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .3);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #111;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, .15);
+  transition: transform .2s ease, background .2s ease;
 }
-
 
 .feed-top-button:active,
-.glass-circle:active{
-
-  transform:scale(.94);
-
+.glass-circle:active {
+  transform: scale(.93);
 }
-
 
 /* =========================================
    NOTIFICATION BADGE
 ========================================= */
 
-.notification-badge{
-
-  position:absolute;
-
-  top:8px;
-  right:8px;
-
-  width:8px;
-  height:8px;
-
-  background:#d10000;
-
-  border-radius:50%;
-
-  display:none;
-
+.notification-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  background: var(--feed-red);
+  border-radius: 50%;
+  display: none;
 }
-
 
 /* =========================================
    RIGHT ACTIONS
 ========================================= */
 
-.video-overlay-right{
-
-  position:absolute;
-
-  right:15px;
-
-  bottom:145px;
-
-  display:flex;
-
-  flex-direction:column;
-
-  align-items:center;
-
-  gap:16px;
-
-  z-index:30;
-
+.video-overlay-right {
+  position: absolute;
+  right: 15px;
+  bottom: 145px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  z-index: 30;
 }
-
 
 /* =========================================
-   ACTION BUTTON
+   ACTION BUTTONS
 ========================================= */
 
-.video-action{
-
-  display:flex;
-
-  flex-direction:column;
-
-  align-items:center;
-
-  justify-content:center;
-
-  gap:5px;
-
-  width:58px;
-
-  min-height:58px;
-
-  padding:4px 0;
-
-  border:0;
-
-  background:transparent;
-
-  color:#fff;
-
-  cursor:pointer;
-
-  text-align:center;
-
-  text-shadow:
-    0 2px 6px rgba(0,0,0,.75);
-
+.video-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 58px;
+  min-height: 58px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  text-align: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .85);
+  transition: transform .15s ease;
 }
 
-
-.video-action i{
-
-  font-size:25px;
-
-  line-height:1;
-
+.video-action i {
+  font-size: 25px;
+  line-height: 1;
 }
 
-
-.video-action span{
-
-  font-size:12px;
-
-  font-weight:600;
-
-  line-height:1.1;
-
+.video-action span {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
 }
 
-
-.video-action:active{
-
-  transform:scale(.9);
-
+.video-action:active {
+  transform: scale(.9);
 }
 
-
-.video-action.saved i{
-
-  color:#fff;
-
+.video-action.saved i {
+  color: #fff;
 }
 
+.video-action.following {
+  color: #fff;
+}
 
 /* =========================================
    LEFT INFORMATION
 ========================================= */
 
-.video-overlay-left{
-
-  position:absolute;
-
-  left:16px;
-
-  right:85px;
-
-  bottom:105px;
-
-  z-index:30;
-
-  color:#fff;
-
+.video-overlay-left {
+  position: absolute;
+  left: 16px;
+  right: 85px;
+  bottom: 105px;
+  z-index: 30;
+  color: #fff;
 }
-
 
 /* =========================================
    CREATOR ROW
 ========================================= */
 
-.creator-row{
-
-  display:flex;
-
-  align-items:flex-start;
-
-  gap:10px;
-
+.creator-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
 }
 
-
-.creator-avatar{
-
-  width:48px;
-  height:48px;
-
-  min-width:48px;
-
-  object-fit:cover;
-
-  border-radius:50%;
-
-  border:2px solid rgba(255,255,255,.9);
-
-  cursor:pointer;
-
+.creator-avatar {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .95);
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .3);
 }
 
-
-.creator-content{
-
-  flex:1;
-
-  min-width:0;
-
+.creator-content {
+  flex: 1;
+  min-width: 0;
 }
 
-
-.creator-line{
-
-  display:flex;
-
-  align-items:center;
-
-  gap:10px;
-
-  flex-wrap:wrap;
-
+.creator-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-
 
 /* =========================================
    CREATOR NAME
 ========================================= */
 
-.creator-name{
-
-  color:#fff;
-
-  font-size:16px;
-
-  font-weight:700;
-
-  cursor:pointer;
-
-  text-shadow:
-    0 2px 6px rgba(0,0,0,.75);
-
+.creator-name {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .8);
 }
 
-
-.verified-icon{
-
-  margin-left:3px;
-
-  color:#4da6ff;
-
-  font-size:13px;
-
+.verified-icon {
+  margin-left: 3px;
+  color: #4da6ff;
+  font-size: 13px;
 }
-
 
 /* =========================================
-   FOLLOW
+   FOLLOW BUTTON
 ========================================= */
 
-.follow-btn{
-
-  padding:7px 16px;
-
-  border:1px solid rgba(255,255,255,.9);
-
-  border-radius:25px;
-
-  background:transparent;
-
-  color:#fff;
-
-  font-size:13px;
-
-  font-weight:600;
-
-  cursor:pointer;
-
-  backdrop-filter:
-    blur(10px);
-
-  -webkit-backdrop-filter:
-    blur(10px);
-
+.follow-btn {
+  padding: 7px 16px;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 25px;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background .2s ease, transform .2s ease;
 }
 
-
-.follow-btn:active{
-
-  transform:scale(.95);
-
+.follow-btn:active {
+  transform: scale(.95);
 }
 
-
-.follow-btn.following{
-
-  background:
-    rgba(255,255,255,.2);
-
+.follow-btn.following {
+  background: rgba(255, 255, 255, .22);
+  border-color: rgba(255, 255, 255, .5);
 }
-
 
 /* =========================================
    DESCRIPTION
 ========================================= */
 
-/* =========================================
-   DESCRIPTION
-========================================= */
-
-.video-caption{
-
-  margin-top:10px;
-
-  max-width:550px;
-
-  color:#fff;
-
-  font-size:15px;
-
-  line-height:1.45;
-
-  text-shadow:
-    0 2px 7px rgba(0,0,0,.9);
-
+.video-caption {
+  margin-top: 10px;
+  max-width: 550px;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.45;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, .9);
 }
 
-
-/* =========================================
-   DESCRIPTION TEXT
-========================================= */
-
-.description-text{
-
-  position:relative;
-
-  cursor:pointer;
-
-  user-select:none;
-
-  -webkit-user-select:none;
-
-  transition:
-    max-height .25s ease,
-    opacity .2s ease;
-
+.description-text {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: max-height .25s ease, opacity .2s ease;
 }
 
+/* Collapsed description */
 
-/* =========================================
-   COLLAPSED DESCRIPTION
-========================================= */
-
-.description-text.collapsed{
-
-  display:-webkit-box;
-
-  -webkit-box-orient:vertical;
-
-  -webkit-line-clamp:2;
-
-  overflow:hidden;
-
-  max-height:44px;
-
+.description-text.collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-height: 44px;
 }
 
+/* Expanded description */
 
-/* =========================================
-   EXPANDED DESCRIPTION
-========================================= */
-
-.description-text.expanded{
-
-  display:block;
-
-  max-height:180px;
-
-  overflow-y:auto;
-
-  padding-right:7px;
-
+.description-text.expanded {
+  display: block;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 7px;
 }
 
-
-/* =========================================
-   EXPANDED DESCRIPTION SCROLLBAR
-========================================= */
-
-.description-text.expanded::-webkit-scrollbar{
-
-  width:3px;
-
+.description-text.expanded::-webkit-scrollbar {
+  width: 3px;
 }
 
-
-.description-text.expanded::-webkit-scrollbar-track{
-
-  background:transparent;
-
+.description-text.expanded::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-
-.description-text.expanded::-webkit-scrollbar-thumb{
-
-  background:
-    rgba(255,255,255,.45);
-
-  border-radius:10px;
-
+.description-text.expanded::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .45);
+  border-radius: 10px;
 }
 
-
-/* Firefox */
-
-.description-text.expanded{
-
-  scrollbar-width:thin;
-
-  scrollbar-color:
-    rgba(255,255,255,.45)
-    transparent;
-
+.description-text.expanded {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .45) transparent;
 }
-
 
 /* =========================================
    READ MORE / SHOW LESS
 ========================================= */
 
-.read-more{
-
-  display:inline-block;
-
-  margin-left:5px;
-
-  padding:0;
-
-  border:0;
-
-  background:none;
-
-  color:#ddd;
-
-  font-size:13px;
-
-  font-weight:700;
-
-  cursor:pointer;
-
-  text-shadow:
-    0 2px 5px rgba(0,0,0,.9);
-
+.read-more {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #eee;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .9);
 }
 
-
-.read-more:hover{
-
-  color:#fff;
-
+.read-more:hover {
+  color: #fff;
 }
 
-
-.read-more:active{
-
-  transform:scale(.97);
-
+.read-more:active {
+  transform: scale(.97);
 }
 
 /* =========================================
    AUDIO
 ========================================= */
 
-.audio-pill{
-
-  display:inline-flex;
-
-  align-items:center;
-
-  gap:8px;
-
-  max-width:100%;
-
-  margin-top:10px;
-
-  padding:8px 13px;
-
-  border-radius:30px;
-
-  background:
-    rgba(255,255,255,.18);
-
-  backdrop-filter:
-    blur(16px);
-
-  -webkit-backdrop-filter:
-    blur(16px);
-
-  color:#fff;
-
-  font-size:12px;
-
+.audio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 8px 13px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, .18);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #fff;
+  font-size: 12px;
 }
 
-
-.audio-pill span{
-
-  white-space:nowrap;
-
-  overflow:hidden;
-
-  text-overflow:ellipsis;
-
+.audio-pill span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
 
 /* =========================================
-   COMMENT BAR
+   REMOVE OLD COMMENT BAR
 ========================================= */
 
-.feed-comment-bar{
-
-  position:absolute;
-
-  left:16px;
-
-  right:78px;
-
-  bottom:18px;
-
-  height:57px;
-
-  display:flex;
-
-  align-items:center;
-
-  gap:10px;
-
-  padding:0 18px;
-
-  border:0;
-
-  border-radius:32px;
-
-  background:#fff;
-
-  color:#111;
-
-  text-align:left;
-
-  cursor:pointer;
-
-  z-index:40;
-
+.feed-comment-bar {
+  display: none !important;
 }
-
-
-.feed-comment-bar:active{
-
-  transform:scale(.98);
-
-}
-
-
-.comment-face{
-
-  display:flex;
-
-  align-items:center;
-
-  justify-content:center;
-
-  font-size:21px;
-
-}
-
-
-.comment-placeholder{
-
-  font-size:14px;
-
-  color:#555;
-
-}
-
 
 /* =========================================
-   SHARE CIRCLE
+   REMOVE OLD FLOATING SHARE BUTTON
+   Share remains available in the action rail.
 ========================================= */
 
-.feed-share-button{
-
-  position:absolute;
-
-  right:15px;
-
-  bottom:17px;
-
-  width:58px;
-  height:58px;
-
-  display:flex;
-
-  align-items:center;
-  justify-content:center;
-
-  border:0;
-
-  border-radius:50%;
-
-  background:#fff;
-
-  color:#111;
-
-  font-size:21px;
-
-  cursor:pointer;
-
-  z-index:45;
-
+.feed-share-button {
+  display: none !important;
 }
-
-
-.feed-share-button:active{
-
-  transform:scale(.92);
-
-}
-
 
 /* =========================================
    EMPTY FEED
 ========================================= */
 
-.empty-feed{
-
-  width:100vw;
-  height:100vh;
-
-  display:flex;
-
-  flex-direction:column;
-
-  align-items:center;
-  justify-content:center;
-
-  background:#000;
-
-  color:#fff;
-
-  text-align:center;
-
-  padding:30px;
-
+.empty-feed {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  color: #fff;
+  text-align: center;
+  padding: 30px;
 }
 
-
-.empty-feed i{
-
-  font-size:45px;
-
-  margin-bottom:15px;
-
+.empty-feed i {
+  font-size: 45px;
+  margin-bottom: 15px;
 }
 
-
-.empty-feed h3{
-
-  margin:0 0 8px;
-
+.empty-feed h3 {
+  margin: 0 0 8px;
 }
 
-
-.empty-feed p{
-
-  color:#aaa;
-
+.empty-feed p {
+  color: #aaa;
 }
 
-
-.empty-feed button{
-
-  margin-top:15px;
-
-  padding:10px 20px;
-
-  border:0;
-
-  border-radius:25px;
-
-  background:#d10000;
-
-  color:#fff;
-
+.empty-feed button {
+  margin-top: 15px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--feed-red);
+  color: #fff;
+  cursor: pointer;
 }
-
 
 /* =========================================
    LOAD MORE
 ========================================= */
 
-#loadMoreTrigger{
-
-  width:100%;
-
-  height:1px;
-
+#loadMoreTrigger {
+  width: 100%;
+  height: 1px;
 }
-
 
 /* =========================================
    NOTIFICATIONS PANEL
 ========================================= */
 
-.notif-dropdown{
-
-  position:fixed;
-
-  top:78px;
-
-  left:15px;
-
-  right:15px;
-
-  max-width:500px;
-
-  max-height:65vh;
-
-  margin:auto;
-
-  padding:18px;
-
-  background:
-    rgba(20,20,20,.95);
-
-  color:#fff;
-
-  border:1px solid
-    rgba(255,255,255,.12);
-
-  border-radius:22px;
-
-  backdrop-filter:
-    blur(25px);
-
-  -webkit-backdrop-filter:
-    blur(25px);
-
-  box-shadow:
-    0 15px 50px rgba(0,0,0,.45);
-
-  opacity:0;
-
-  visibility:hidden;
-
-  transform:
-    translateY(-10px);
-
-  transition:.2s;
-
-  z-index:9999;
-
+.notif-dropdown {
+  position: fixed;
+  top: 78px;
+  left: 15px;
+  right: 15px;
+  max-width: 500px;
+  max-height: 65vh;
+  margin: auto;
+  padding: 18px;
+  overflow-y: auto;
+  background: rgba(20, 20, 20, .96);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 22px;
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  box-shadow: 0 15px 50px rgba(0, 0, 0, .45);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: .2s;
+  z-index: 9999;
 }
 
-
-.notif-dropdown.active{
-
-  opacity:1;
-
-  visibility:visible;
-
-  transform:
-    translateY(0);
-
+.notif-dropdown.active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
 }
 
-
-.notification-header{
-
-  display:flex;
-
-  justify-content:space-between;
-
-  align-items:center;
-
-  margin-bottom:15px;
-
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
 }
 
-
-.notification-header h3{
-
-  margin:0;
-
-  font-size:18px;
-
+.notification-header h3 {
+  margin: 0;
+  font-size: 18px;
 }
 
-
-.notification-header button{
-
-  border:0;
-
-  background:none;
-
-  color:#fff;
-
-  font-size:18px;
-
-  cursor:pointer;
-
+.notification-header button {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
 }
-
 
 /* =========================================
    HIGHLIGHT
 ========================================= */
 
-.highlight-video{
-
-  outline:
-    2px solid
-    rgba(255,255,255,.8);
-
+.highlight-video {
+  outline: 2px solid rgba(255, 255, 255, .8);
 }
-
 
 /* =========================================
    MOBILE
 ========================================= */
 
-@media(max-width:600px){
-
-  .video-overlay-left{
-
-    bottom:100px;
-
+@media (max-width: 600px) {
+  .feed-top-bar,
+  .video-card-top {
+    top: 14px;
+    left: 12px;
+    right: 12px;
+    gap: 9px;
   }
 
-
-  .video-overlay-right{
-
-    right:10px;
-
-    bottom:140px;
-
-    gap:14px;
-
+  .feed-search-bar {
+    height: 46px;
+    padding: 0 14px;
   }
 
-
-  .video-action{
-
-    width:52px;
-
+  .feed-search-bar span {
+    font-size: 13px;
   }
 
-
-  .video-action i{
-
-    font-size:23px;
-
+  .feed-top-button,
+  .glass-circle {
+    width: 46px;
+    height: 46px;
+    font-size: 19px;
   }
 
-
-  .video-action span{
-
-    font-size:11px;
-
+  .video-overlay-left {
+    bottom: 100px;
+    left: 14px;
   }
 
-
-  .video-caption{
-
-    font-size:14px;
-
+  .video-overlay-right {
+    right: 10px;
+    bottom: 140px;
+    gap: 14px;
   }
 
-
-  .feed-comment-bar{
-
-    left:14px;
-
-    right:75px;
-
-    bottom:15px;
-
+  .video-action {
+    width: 52px;
   }
 
-
-  .feed-share-button{
-
-    right:12px;
-
-    bottom:14px;
-
+  .video-action i {
+    font-size: 23px;
   }
 
+  .video-action span {
+    font-size: 11px;
+  }
+
+  .video-caption {
+    font-size: 14px;
+  }
 }
-
 
 /* =========================================
    DESKTOP
 ========================================= */
 
-@media(min-width:900px){
-
-  .video-card{
-
-    width:430px;
-
-    margin:0 auto;
-
+@media (min-width: 900px) {
+  .video-card {
+    width: 430px;
+    margin: 0 auto;
+    box-shadow: 0 0 40px rgba(0, 0, 0, .6);
   }
 
+  #feed {
+    background: #050505;
+  }
+}
 
-  #feed{
+/* =========================================
+   REDUCED MOTION
+========================================= */
 
-    background:#050505;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
 
+
+/* =========================================
+   VINDARR — PREMIUM RIGHT ACTION RAIL
+========================================= */
+
+.video-overlay-right {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  bottom: auto;
+  transform: translateY(-35%);
+  z-index: 20;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 19px;
+
+  width: 58px;
+}
+
+/* Individual action */
+
+.video-action {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+  width: 58px;
+
+  padding: 0;
+  border: none;
+  background: transparent;
+
+  color: #fff;
+  cursor: pointer;
+
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .22s ease;
+}
+
+.video-action:active {
+  transform: scale(.88);
+}
+
+/* Floating glass icon */
+
+.video-action i {
+  width: 49px;
+  height: 49px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 23px;
+  color: #fff;
+
+  border-radius: 50%;
+
+  background: rgba(15, 15, 15, .55);
+  border: 1px solid rgba(255, 255, 255, .22);
+
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
+  box-shadow:
+    0 5px 18px rgba(0, 0, 0, .28),
+    inset 0 1px 1px rgba(255, 255, 255, .12);
+
+  transition:
+    background .25s ease,
+    color .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease,
+    transform .25s ease;
+}
+
+/* Action count */
+
+.video-action span {
+  min-width: 25px;
+  max-width: 58px;
+
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+
+  text-align: center;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .9);
+}
+
+/* Understand / Love */
+
+.video-action.understood i,
+.video-action.is-understood i {
+  color: #ff3155;
+  background: rgba(209, 0, 0, .22);
+  border-color: rgba(255, 49, 85, .7);
+
+  box-shadow:
+    0 0 18px rgba(255, 30, 75, .22),
+    inset 0 1px 2px rgba(255, 255, 255, .12);
+}
+
+.video-action.understood:active i,
+.video-action.is-understood:active i {
+  transform: scale(1.15);
+}
+
+/* Comments */
+
+.video-action.comments i {
+  color: #fff;
+}
+
+/* Save */
+
+.video-action.saved i,
+.video-action.is-saved i {
+  color: #ffd166;
+  border-color: rgba(255, 209, 102, .65);
+  background: rgba(255, 209, 102, .14);
+}
+
+/* Share */
+
+.video-action.share i {
+  color: #fff;
+}
+
+/* Buy / Shop */
+
+.video-action.buy i,
+.video-action.shop i {
+  color: #fff;
+  background: rgba(209, 0, 0, .8);
+  border-color: rgba(255, 255, 255, .35);
+
+  box-shadow:
+    0 5px 20px rgba(209, 0, 0, .3);
+}
+
+.video-action.buy span,
+.video-action.shop span {
+  color: #fff;
+}
+
+/* Hover effect */
+
+@media (hover: hover) {
+  .video-action:hover i {
+    transform: translateY(-3px);
+    background: rgba(209, 0, 0, .8);
+    border-color: rgba(255, 255, 255, .5);
+  }
+}
+
+/* Mobile positioning */
+
+@media (max-width: 600px) {
+  .video-overlay-right {
+    right: 9px;
+    top: 47%;
+    transform: translateY(-30%);
+    gap: 16px;
+    width: 53px;
   }
 
-
-  .video-card{
-
-    box-shadow:
-      0 0 40px
-      rgba(0,0,0,.6);
-
+  .video-action {
+    width: 53px;
+    gap: 5px;
   }
 
+  .video-action i {
+    width: 45px;
+    height: 45px;
+    font-size: 21px;
+  }
+
+  .video-action span {
+    font-size: 10px;
+  }
+}
+
+/* Very small screens */
+
+@media (max-width: 360px) {
+  .video-overlay-right {
+    right: 6px;
+    gap: 13px;
+  }
+
+  .video-action i {
+    width: 41px;
+    height: 41px;
+    font-size: 19px;
+  }
 }

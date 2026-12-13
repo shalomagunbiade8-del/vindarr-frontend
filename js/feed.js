@@ -1,60 +1,45 @@
-// =====================================
-// VINDARR FEED SYSTEM
-// js/feed.js
-// =====================================
+
+/* =========================================================
+   VINDARR GENERAL FEED
+   Immersive video and content discovery
+========================================================= */
 
 
-// =====================================
-// STATE
-// =====================================
+/* =========================================================
+   STATE
+========================================================= */
 
 let posts = [];
-
 let page = 1;
-
 let loadingMore = false;
-
+let requestInProgress = false;
 let hasMore = true;
 
-let nextVideos = [];
-
-let prefetching = false;
-
-let loadTrigger = null;
-
 let videoObserver = null;
+let activeCardObserver = null;
 
 let lastTap = 0;
+let requestedVideoOpened = false;
 
-
-// Saved state
 const savedState = new Map();
+const followedCreators = new Set();
+const understoodPosts = new Set();
+const understandInFlight = new Set();
+
+const feed = document.getElementById("feed");
 
 
-// =====================================
-// FEED
-// =====================================
+/* =========================================================
+   URL PARAMETERS
+========================================================= */
 
-const feed =
-  document.getElementById("feed");
-
-
-// =====================================
-// URL PARAMETERS
-// =====================================
-
-const params =
-  new URLSearchParams(
-    window.location.search
-  );
-
-const videoId =
-  params.get("video");
+const params = new URLSearchParams(window.location.search);
+const videoId = params.get("video");
 
 
-// =====================================
-// API BASE
-// =====================================
+/* =========================================================
+   API BASE
+========================================================= */
 
 const FEED_API_BASE =
   typeof API_BASE_URL !== "undefined"
@@ -64,2421 +49,1418 @@ const FEED_API_BASE =
       : "https://vindarr-backend.onrender.com";
 
 
-// =====================================
-// LOAD VIDEOS
-// =====================================
+/* =========================================================
+   FOLLOWED CREATORS
+========================================================= */
 
-async function loadVideos(reset = true) {
-
-  if (!feed) {
-
-    console.error(
-      "Feed element #feed was not found."
-    );
-
-    return false;
-
-  }
-
-
+function loadFollowedCreators() {
   try {
-
-    // ===================================
-    // RESET
-    // ===================================
-
-    if (reset) {
-
-      page = 1;
-
-      hasMore = true;
-
-      loadingMore = false;
-
-      posts = [];
-
-      savedState.clear();
-
-      feed.innerHTML = "";
-
-    }
-
-
-    const requestedPage =
-      page;
-
-
-    console.log(
-      "Loading videos:",
-      {
-        page: requestedPage,
-        limit: 10,
-        endpoint:
-          `${FEED_API_BASE}/videos/feed`
-      }
+    const stored = JSON.parse(
+      localStorage.getItem("vindarr_followed_creators") || "[]"
     );
 
-
-    const res =
-      await fetch(
-        `${FEED_API_BASE}/videos/feed?page=${requestedPage}&limit=10&_=${Date.now()}`,
-        {
-          method: "GET",
-          cache: "no-store"
-        }
-      );
-
-
-    if (!res.ok) {
-
-      throw new Error(
-        `Video request failed: ${res.status}`
-      );
-
+    if (Array.isArray(stored)) {
+      stored.forEach(id => followedCreators.add(String(id)));
     }
-
-
-    const result =
-      await res.json();
-
-
-    console.log(
-      `Page ${requestedPage} response:`,
-      result
-    );
-
-
-    // ===================================
-    // NORMALIZE RESPONSE
-    // ===================================
-
-    let videos = [];
-
-
-    if (Array.isArray(result)) {
-
-      videos = result;
-
-    }
-
-    else if (
-      result &&
-      Array.isArray(result.data)
-    ) {
-
-      videos =
-        result.data;
-
-    }
-
-    else if (
-      result &&
-      Array.isArray(result.videos)
-    ) {
-
-      videos =
-        result.videos;
-
-    }
-
-    else if (
-      result &&
-      Array.isArray(result.results)
-    ) {
-
-      videos =
-        result.results;
-
-    }
-
-
-    console.log(
-      `Page ${requestedPage} videos received:`,
-      videos.length
-    );
-
-
-    // ===================================
-    // NO MORE VIDEOS
-    // ===================================
-
-    if (!videos.length) {
-
-      hasMore = false;
-
-      console.log(
-        "No more videos."
-      );
-
-      return false;
-
-    }
-
-
-    // ===================================
-    // REMOVE DUPLICATES
-    // ===================================
-
-    const existingIds =
-      new Set(
-        posts.map(
-          post =>
-            String(post.id)
-        )
-      );
-
-
-    const newVideos =
-      videos.filter(
-        video =>
-          video &&
-          video.id != null &&
-          !existingIds.has(
-            String(video.id)
-          )
-      );
-
-
-    if (!newVideos.length) {
-
-      // Do NOT automatically kill the feed
-      // merely because this page contained
-      // duplicates.
-
-      hasMore =
-        result &&
-        typeof result.hasMore === "boolean"
-          ? result.hasMore
-          : false;
-
-      console.log(
-        "No new videos returned."
-      );
-
-      return hasMore;
-
-    }
-
-
-    // ===================================
-    // HAS MORE
-    // ===================================
-
-    if (
-      result &&
-      typeof result.hasMore === "boolean"
-    ) {
-
-      hasMore =
-        result.hasMore;
-
-    }
-
-    else {
-
-      hasMore =
-        videos.length === 10;
-
-    }
-
-
-    // ===================================
-    // POSITION BEFORE APPENDING
-    // ===================================
-
-    const startIndex =
-      posts.length;
-
-
-    // ===================================
-    // ADD TO STATE
-    // ===================================
-
-    posts.push(
-      ...newVideos
-    );
-
-
-    // ===================================
-    // LOAD SAVED STATES
-    // ===================================
-
-    await loadSavedStates(
-      newVideos
-    );
-
-
-    // ===================================
-    // RENDER ONLY NEW VIDEOS
-    // ===================================
-
-    renderVideos(
-      newVideos,
-      reset,
-      startIndex
-    );
-
-
-    return true;
-
-
-  } catch (err) {
-
-    console.error(
-      "Load videos failed:",
-      err
-    );
-
-
-    if (
-      feed &&
-      posts.length === 0
-    ) {
-
-      feed.innerHTML = `
-
-        <div class="empty-feed">
-
-          <i class="bi bi-exclamation-circle"></i>
-
-          <h3>
-            Unable to load videos
-          </h3>
-
-          <p>
-            ${escapeHtml(
-              err?.message ||
-              "Please try again later."
-            )}
-          </p>
-
-          <button
-            type="button"
-            onclick="loadVideos(true)"
-          >
-            Try Again
-          </button>
-
-        </div>
-
-      `;
-
-    }
-
-
-    throw err;
-
+  } catch (error) {
+    console.warn("Could not load followed creators:", error);
   }
-
 }
 
-
-// =====================================
-// MEDIA URL
-// =====================================
-
-function getMediaUrl(video) {
-
-  if (!video) {
-
-    return "";
-
+function saveFollowedCreators() {
+  try {
+    localStorage.setItem(
+      "vindarr_followed_creators",
+      JSON.stringify(Array.from(followedCreators))
+    );
+  } catch (error) {
+    console.warn("Could not save followed creators:", error);
   }
+}
+
+loadFollowedCreators();
 
 
-  let media = "";
+/* =========================================================
+   CREATOR HELPERS
+========================================================= */
 
+function getCreatorUsername(video) {
+  return (
+    video?.creatorUsername ||
+    video?.username ||
+    video?.creator?.username ||
+    video?.user?.username ||
+    ""
+  );
+}
 
-  if (
-    video.type === "ebook"
-  ) {
+function getCreatorId(video) {
+  return (
+    video?.creatorId ||
+    video?.userId ||
+    video?.creator?.id ||
+    video?.user?.id ||
+    null
+  );
+}
 
-    media =
-      video.coverUrl ||
-      "";
+function resolveMediaUrl(value) {
+  if (!value) return "";
 
-  }
-
-  else {
-
-    media =
-      video.videoUrl ||
-      video.fileUrl ||
-      video.coverUrl ||
-      "";
-
-  }
-
-
-  if (!media) {
-
-    return "";
-
-  }
-
-
-  media =
-    String(media).trim();
-
+  const media = String(value).trim();
 
   if (
     media.startsWith("http://") ||
     media.startsWith("https://") ||
     media.startsWith("data:")
   ) {
-
     return media;
-
   }
 
-
-  if (
-    media.startsWith("/")
-  ) {
-
-    return (
-      FEED_API_BASE +
-      media
-    );
-
+  if (media.startsWith("/")) {
+    return FEED_API_BASE + media;
   }
 
-
-  return (
-    FEED_API_BASE +
-    "/" +
-    media
-  );
-
+  return FEED_API_BASE + "/" + media;
 }
-
-
-// =====================================
-// CREATOR AVATAR
-// =====================================
 
 function getCreatorAvatar(video) {
-
   const avatar =
-    video?.creatorAvatar;
+    video?.creatorAvatar ||
+    video?.avatar ||
+    video?.creator?.avatar ||
+    video?.creator?.avatarUrl ||
+    video?.user?.avatar ||
+    video?.user?.avatarUrl ||
+    "";
 
+  return resolveMediaUrl(avatar) || "https://i.pravatar.cc/100";
+}
 
-  if (!avatar) {
-
-    return "https://i.pravatar.cc/100";
-
-  }
-
-
-  const value =
-    String(avatar).trim();
-
-
-  if (
-    value.startsWith("http://") ||
-    value.startsWith("https://") ||
-    value.startsWith("data:")
-  ) {
-
-    return value;
-
-  }
-
-
-  if (
-    value.startsWith("/")
-  ) {
-
-    return (
-      FEED_API_BASE +
-      value
-    );
-
-  }
-
-
-  return (
-    FEED_API_BASE +
-    "/" +
-    value
-  );
-
+function getCreatorProfileTarget(username) {
+  return username
+    ? `profile.html?user=${encodeURIComponent(username)}`
+    : "profile.html";
 }
 
 
-// =====================================
-// RENDER VIDEOS
-// =====================================
+/* =========================================================
+   ACTIVE CREATOR AVATAR
+========================================================= */
+
+function setActiveCreator(video) {
+  const button = document.getElementById("activeCreatorButton");
+  const image = document.getElementById("activeCreatorAvatar");
+
+  if (!button || !image || !video) return;
+
+  const username = getCreatorUsername(video);
+  const avatar = getCreatorAvatar(video);
+
+  button.dataset.username = username;
+  button.dataset.creatorId = getCreatorId(video) || "";
+
+  button.style.display = "block";
+
+  image.onerror = function () {
+    this.onerror = null;
+    this.src = "https://i.pravatar.cc/100";
+  };
+
+  image.src = avatar;
+
+  button.setAttribute(
+    "aria-label",
+    username
+      ? `View ${username}'s profile`
+      : "View creator profile"
+  );
+}
+
+function openActiveCreatorProfile(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  const button = document.getElementById("activeCreatorButton");
+  const username = button?.dataset.username;
+
+  if (username) {
+    openCreatorProfile(username);
+  }
+}
+
+function setupActiveCreatorObserver() {
+  if (activeCardObserver) {
+    activeCardObserver.disconnect();
+    activeCardObserver = null;
+  }
+
+  if (!feed || !("IntersectionObserver" in window)) return;
+
+  activeCardObserver = new IntersectionObserver(
+    entries => {
+      const visible = entries
+        .filter(entry => entry.isIntersecting)
+        .sort(
+          (a, b) =>
+            b.intersectionRatio - a.intersectionRatio
+        );
+
+      if (!visible.length) return;
+
+      const card = visible[0].target;
+      const id = card.dataset.videoId;
+
+      const post = posts.find(
+        item => String(item.id) === String(id)
+      );
+
+      if (post) {
+        setActiveCreator(post);
+      }
+    },
+    {
+      threshold: [0.25, 0.5, 0.7, 0.9]
+    }
+  );
+
+  feed.querySelectorAll(".video-card").forEach(card => {
+    activeCardObserver.observe(card);
+  });
+
+  if (posts.length && !document.getElementById("activeCreatorButton")?.dataset.username) {
+    setActiveCreator(posts[0]);
+  }
+}
+
+
+/* =========================================================
+   LOAD VIDEOS
+========================================================= */
+
+async function loadVideos(reset = true) {
+  if (!feed) {
+    console.error("Feed element #feed was not found.");
+    return false;
+  }
+
+  if (requestInProgress) {
+    return false;
+  }
+
+  requestInProgress = true;
+
+  try {
+    if (reset) {
+      page = 1;
+      hasMore = true;
+      loadingMore = false;
+      requestedVideoOpened = false;
+
+      posts = [];
+      savedState.clear();
+      understoodPosts.clear();
+      understandInFlight.clear();
+
+      if (videoObserver) {
+        videoObserver.disconnect();
+        videoObserver = null;
+      }
+
+      if (activeCardObserver) {
+        activeCardObserver.disconnect();
+        activeCardObserver = null;
+      }
+
+      feed.innerHTML = "";
+    }
+
+    const requestedPage = page;
+
+    const res = await fetch(
+      `${FEED_API_BASE}/videos/feed?page=${requestedPage}&limit=10&_=${Date.now()}`,
+      {
+        method: "GET",
+        cache: "no-store"
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error(`Video request failed: ${res.status}`);
+    }
+
+    const result = await res.json();
+
+    let videos = [];
+
+    if (Array.isArray(result)) {
+      videos = result;
+    } else if (Array.isArray(result?.data)) {
+      videos = result.data;
+    } else if (Array.isArray(result?.videos)) {
+      videos = result.videos;
+    } else if (Array.isArray(result?.results)) {
+      videos = result.results;
+    }
+
+    if (!videos.length) {
+      hasMore = false;
+
+      if (reset && posts.length === 0) {
+        renderEmptyFeed();
+      }
+
+      return false;
+    }
+
+    const existingIds = new Set(
+      posts.map(post => String(post.id))
+    );
+
+    const newVideos = videos.filter(video =>
+      video &&
+      video.id != null &&
+      !existingIds.has(String(video.id))
+    );
+
+    if (typeof result?.hasMore === "boolean") {
+      hasMore = result.hasMore;
+    } else {
+      hasMore = videos.length === 10;
+    }
+
+    if (!newVideos.length) {
+      return false;
+    }
+
+    const startIndex = posts.length;
+
+    posts.push(...newVideos);
+
+    await loadSavedStates(newVideos);
+
+    renderVideos(newVideos, reset, startIndex);
+
+    return true;
+
+  } catch (error) {
+    console.error("Load videos failed:", error);
+
+    if (feed && posts.length === 0) {
+      feed.innerHTML = `
+        <div class="empty-feed">
+          <i class="bi bi-exclamation-circle"></i>
+          <h3>Unable to load videos</h3>
+          <p>${escapeHtml(error?.message || "Please try again later.")}</p>
+          <button type="button" onclick="loadVideos(true)">
+            Try Again
+          </button>
+        </div>
+      `;
+    }
+
+    throw error;
+
+  } finally {
+    requestInProgress = false;
+  }
+}
+
+
+/* =========================================================
+   EMPTY FEED
+========================================================= */
+
+function renderEmptyFeed() {
+  if (!feed) return;
+
+  feed.innerHTML = `
+    <div class="empty-feed">
+      <i class="bi bi-camera-video"></i>
+      <h3>No content yet</h3>
+      <p>Be the first person to publish something.</p>
+    </div>
+  `;
+}
+
+
+/* =========================================================
+   MEDIA URL
+========================================================= */
+
+function getMediaUrl(video) {
+  if (!video) return "";
+
+  let media = "";
+
+  if (video.type === "ebook") {
+    media = video.coverUrl || video.fileUrl || "";
+  } else {
+    media =
+      video.videoUrl ||
+      video.fileUrl ||
+      video.coverUrl ||
+      "";
+  }
+
+  return resolveMediaUrl(media);
+}
+
+
+/* =========================================================
+   RENDER VIDEOS
+========================================================= */
 
 function renderVideos(
   videosToRender = posts,
   replace = false,
   startIndex = 0
 ) {
+  if (!feed) return;
 
-  if (!feed) {
-
+  if (!videosToRender.length && posts.length === 0) {
+    renderEmptyFeed();
     return;
-
   }
-
-
-  // ===================================
-  // EMPTY
-  // ===================================
-
-  if (
-    !videosToRender.length &&
-    posts.length === 0
-  ) {
-
-    feed.innerHTML = `
-
-      <div class="empty-feed">
-
-        <i class="bi bi-camera-video"></i>
-
-        <h3>
-          No content yet
-        </h3>
-
-        <p>
-          Be the first person to publish something.
-        </p>
-
-      </div>
-
-    `;
-
-    return;
-
-  }
-
 
   let html = "";
 
-
-  videosToRender.forEach(
-    (v, i) => {
-
-      if (!v) {
-
-        return;
-
-      }
-
-
-      // =================================
-      // ABSOLUTE INDEX
-      // =================================
-
-      const videoIndex =
-        startIndex + i;
-
-
-      // =================================
-      // MEDIA
-      // =================================
-
-      const mediaUrl =
-        getMediaUrl(v);
-
-
-      const lowerMediaUrl =
-        mediaUrl.toLowerCase();
-
-
-      const isVideo =
-        v.type === "video" ||
-        lowerMediaUrl.includes(".mp4") ||
-        lowerMediaUrl.includes(".mov") ||
-        lowerMediaUrl.includes(".webm") ||
-        lowerMediaUrl.includes(".m3u8");
-
-
-      // =================================
-      // AVATAR
-      // =================================
-
-      const avatar =
-        getCreatorAvatar(v);
-
-
-      // =================================
-      // DESCRIPTION
-      // =================================
-
-      const description =
-        v.context ||
-        "";
-
-
-      // =================================
-      // COUNTS
-      // =================================
-
-      const understandCount =
-        Number(
-          v.understandCount || 0
-        );
-
-
-      const commentCount =
-        Array.isArray(v.comments)
-          ? v.comments.length
-          : Number(
-              v.commentCount || 0
-            );
-
-
-      // =================================
-      // SAVED
-      // =================================
-
-      const saved =
-        isVideoSaved(
-          v.id
-        );
-
-
-      // =================================
-      // TYPE
-      // =================================
-
-      const isEbook =
-        v.type === "ebook";
-
-
-      const isProduct =
-        v.type === "fashion" ||
-        v.type === "essential";
-
-
-      // =================================
-      // CARD
-      // =================================
-
-      html += `
-
-        <article
-          class="video-card"
-          id="video-${escapeHtml(v.id)}"
-          data-video-id="${escapeHtml(v.id)}"
-        >
-
-          <!-- =================================
-               MEDIA
-          ================================== -->
-
-          ${
-            isVideo
-
-              ? `
-
-                <video
-                  id="video${videoIndex}"
-                  src="${escapeHtml(mediaUrl)}"
-                  class="feed-video"
-                  loop
-                  playsinline
-                  preload="metadata"
-                  onclick="handleVideoTap(${videoIndex}, ${Number(v.id)}, event)"
-                ></video>
-
-              `
-
-              : `
-
-                <img
-                  src="${escapeHtml(mediaUrl)}"
-                  class="feed-image"
-                  alt="${escapeHtml(
-                    v.title ||
-                    "Vindarr content"
-                  )}"
-                  onclick="${
-                    isProduct
-                      ? `openProduct(${Number(v.id)}, event)`
-                      : isEbook
-                        ? `openEbook(${Number(v.id)}, event)`
-                        : ""
-                  }"
-                  onerror="this.style.display='none'"
-                >
-
-              `
-          }
-
-
-          <!-- =================================
-               DARK GRADIENT
-          ================================== -->
-
-          <div
-            class="feed-video-gradient"
-          ></div>
-
-
-          <!-- =================================
-               TOP CONTROLS
-          ================================== -->
-
-          <div class="video-card-top">
-
-            <button
-              type="button"
-              class="glass-circle"
-              onclick="openNotifications(event)"
-              aria-label="Notifications"
-            >
-
-              <i class="bi bi-bell"></i>
-
-            </button>
-
-
-            <button
-              type="button"
-              class="glass-circle"
-              onclick="openFeedMenu(event)"
-              aria-label="Menu"
-            >
-
-              <i class="bi bi-three-dots"></i>
-
-            </button>
-
-          </div>
-
-
-          <!-- =================================
-               RIGHT ACTIONS
-          ================================= -->
-
-          <div class="video-overlay-right">
-
-
-            <!-- UNDERSTAND -->
-
-            <button
-              type="button"
-              class="video-action"
-              onclick="pressUnderstand(${Number(v.id)}, event)"
-            >
-
-              <i class="bi bi-heart"></i>
-
-              <span
-                id="understand-${Number(v.id)}"
-              >
-                ${formatCount(
-                  understandCount
-                )}
-              </span>
-
-            </button>
-
-
-            <!-- COMMENTS -->
-
-            <button
-              type="button"
-              class="video-action"
-              onclick="openCommentsPage(${Number(v.id)}, event)"
-            >
-
-              <i class="bi bi-chat-circle"></i>
-
-              <span>
-                ${formatCount(
-                  commentCount
-                )}
-              </span>
-
-            </button>
-
-
-            <!-- SAVE -->
-
-            <button
-              type="button"
-              id="save-action-${Number(v.id)}"
-              class="video-action ${
-                saved
-                  ? "saved"
-                  : ""
-              }"
-              onclick="toggleSaveVideo(${Number(v.id)}, event)"
-              aria-label="${
-                saved
-                  ? "Remove from saved"
-                  : "Save content"
-              }"
-            >
-
-              <i
-                class="bi ${
-                  saved
-                    ? "bi-bookmark-fill"
-                    : "bi-bookmark"
-                }"
-              ></i>
-
-              <span>
-                Save
-              </span>
-
-            </button>
-
-
-            <!-- SHARE -->
-
-            <button
-              type="button"
-              class="video-action"
-              onclick="shareContent(${Number(v.id)}, event)"
-            >
-
-              <i class="bi bi-send"></i>
-
-              <span>
-                Share
-              </span>
-
-            </button>
-
-
-            <!-- EBOOK -->
-
-            ${
-              isEbook
-
-                ? `
-
-                  <button
-                    type="button"
-                    class="video-action"
-                    onclick="openEbook(${Number(v.id)}, event)"
-                  >
-
-                    <i class="bi bi-book"></i>
-
-                    <span>
-                      Buy
-                    </span>
-
-                  </button>
-
-                `
-
-                : ""
-            }
-
-
-            <!-- PRODUCT -->
-
-            ${
-              isProduct
-
-                ? `
-
-                  <button
-                    type="button"
-                    class="video-action"
-                    onclick="openProduct(${Number(v.id)}, event)"
-                  >
-
-                    <i class="bi bi-bag"></i>
-
-                    <span>
-                      Shop
-                    </span>
-
-                  </button>
-
-                `
-
-                : ""
-            }
-
-          </div>
-
-
-          <!-- =================================
-               CREATOR / DESCRIPTION
-          ================================== -->
-
-          <div class="video-overlay-left">
-
-            <div class="creator-row">
-
+  videosToRender.forEach((video, index) => {
+    if (!video || video.id == null) return;
+
+    const videoIndex = startIndex + index;
+    const id = Number(video.id);
+
+    const safeId = escapeHtml(video.id);
+    const mediaUrl = getMediaUrl(video);
+    const lowerMediaUrl = mediaUrl.toLowerCase();
+
+    const isVideo =
+      video.type === "video" ||
+      lowerMediaUrl.includes(".mp4") ||
+      lowerMediaUrl.includes(".mov") ||
+      lowerMediaUrl.includes(".webm") ||
+      lowerMediaUrl.includes(".m3u8");
+
+    const isEbook = video.type === "ebook";
+
+    const isProduct =
+      video.type === "fashion" ||
+      video.type === "essential";
+
+    const username = getCreatorUsername(video) || "creator";
+    const creatorId = getCreatorId(video);
+
+    const description =
+      video.context ||
+      video.description ||
+      "";
+
+    const title = video.title || "Vindarr content";
+
+    const understandCount = Number(
+      video.understandCount || 0
+    );
+
+    const commentCount = Array.isArray(video.comments)
+      ? video.comments.length
+      : Number(video.commentCount || 0);
+
+    const saved = isVideoSaved(video.id);
+
+    const isFollowed =
+      creatorId != null &&
+      followedCreators.has(String(creatorId));
+
+    const isUnderstood = understoodPosts.has(String(video.id));
+
+    const creatorUsernameJs = encodeURIComponent(username);
+
+    html += `
+      <article
+        class="video-card"
+        id="video-${safeId}"
+        data-video-id="${safeId}"
+        data-creator-username="${escapeHtml(username)}"
+      >
+
+        <!-- MEDIA -->
+
+        ${
+          isVideo
+            ? `
+              <video
+                id="video${videoIndex}"
+                src="${escapeHtml(mediaUrl)}"
+                class="feed-video"
+                loop
+                playsinline
+                preload="metadata"
+                onclick="handleVideoTap(${videoIndex}, ${id}, event)"
+              ></video>
+            `
+            : `
               <img
-                src="${escapeHtml(avatar)}"
-                class="creator-avatar"
-                onclick="openCreatorProfile(
-                  '${escapeHtml(
-                    v.creatorUsername ||
-                    "creator"
-                  )}',
-                  event
-                )"
-                alt="${escapeHtml(
-                  v.creatorUsername ||
-                  "creator"
-                )}"
-                onerror="this.onerror=null;this.src='https://i.pravatar.cc/100';"
+                src="${escapeHtml(mediaUrl)}"
+                class="feed-image"
+                alt="${escapeHtml(title)}"
+                ${
+                  isProduct
+                    ? `onclick="openProduct(${id}, event)"`
+                    : isEbook
+                      ? `onclick="openEbook(${id}, event)"`
+                      : ""
+                }
+                onerror="this.style.display='none'"
               >
+            `
+        }
 
+        <!-- GRADIENT -->
 
-              <div class="creator-content">
+        <div class="feed-video-gradient"></div>
 
-                <div class="creator-line">
+        <!-- RIGHT ACTIONS -->
 
-                  <div
-                    class="creator-name"
-                    onclick="openCreatorProfile(
-                      '${escapeHtml(
-                        v.creatorUsername ||
-                        "creator"
-                      )}',
-                      event
-                    )"
-                  >
+        <!-- RIGHT ACTIONS -->
 
-                    @${escapeHtml(
-                      v.creatorUsername ||
-                      "creator"
-                    )}
+<div class="video-overlay-right">
 
-                    <i
-                      class="bi bi-patch-check-fill verified-icon"
-                    ></i>
+  <button
+    type="button"
+    class="video-action understand-action ${isUnderstood ? "understood" : ""}"
+    id="understand-action-${safeId}"
+    onclick="pressUnderstand('${safeId}', event)"
+    aria-label="Love this post"
+    aria-pressed="${isUnderstood}"
+    title="Love"
+  >
+    <i class="bi ${isUnderstood ? "bi-heart-fill" : "bi-heart"}"></i>
+    <span id="understand-${safeId}">
+      ${formatCount(understandCount)}
+    </span>
+  </button>
 
-                  </div>
+  <button
+    type="button"
+    class="video-action comments"
+    onclick="openCommentsPage('${safeId}', event)"
+    aria-label="Comments"
+    title="Comments"
+  >
+    <i class="bi bi-chat-dots-fill"></i>
+    <span>${formatCount(commentCount)}</span>
+  </button>
 
+  <button
+    type="button"
+    class="video-action save-action ${saved ? "saved" : ""}"
+    id="save-action-${safeId}"
+    onclick="toggleSaveVideo('${safeId}', event)"
+    aria-label="${saved ? "Remove from saved" : "Save post"}"
+    title="Save"
+  >
+    <i class="bi ${saved ? "bi-bookmark-fill" : "bi-bookmark"}"></i>
+    <span>${saved ? "Saved" : "Save"}</span>
+  </button>
 
-                  <!-- FOLLOW -->
+  <button
+    type="button"
+    class="video-action share"
+    onclick="shareContent('${safeId}', event)"
+    aria-label="Share post"
+    title="Share"
+  >
+    <i class="bi bi-send-fill"></i>
+    <span>Share</span>
+  </button>
 
-                  <button
-                    type="button"
-                    class="follow-btn"
-                    onclick="followCreator(
-                      ${Number(v.creatorId || 0)},
-                      '${escapeHtml(
-                        v.creatorUsername ||
-                        ""
-                      )}',
-                      event
-                    )"
-                  >
+  ${
+    isEbook
+      ? `
+        <button
+          type="button"
+          class="video-action buy"
+          onclick="openEbook('${safeId}', event)"
+          aria-label="Read ebook"
+          title="Read"
+        >
+          <i class="bi bi-book-half"></i>
+          <span>Read</span>
+        </button>
+      `
+      : isProduct
+        ? `
+          <button
+            type="button"
+            class="video-action shop"
+            onclick="openProduct('${safeId}', event)"
+            aria-label="Shop product"
+            title="Shop"
+          >
+            <i class="bi bi-bag-heart-fill"></i>
+            <span>Shop</span>
+          </button>
+        `
+        : ""
+  }
 
-                    Follow
+</div>
 
-                  </button>
+        <!-- CREATOR AND DESCRIPTION -->
 
+        <div class="video-overlay-left">
+
+          <div class="creator-row">
+
+            <div class="creator-content">
+
+              <div class="creator-line">
+
+                <div
+                  class="creator-name"
+                  onclick="openCreatorProfile(decodeURIComponent('${creatorUsernameJs}'), event)"
+                >
+                  @${escapeHtml(username)}
+                  <i class="bi bi-patch-check-fill verified-icon"></i>
                 </div>
 
-
-                <!-- DESCRIPTION -->
-
                 ${
-                  description
-
+                  creatorId
                     ? `
-
-                      <div
-                        class="video-caption"
-                        id="caption-${Number(v.id)}"
+                      <button
+                        type="button"
+                        class="follow-btn ${isFollowed ? "following" : ""}"
+                        data-creator-id="${escapeHtml(creatorId)}"
+                        onclick="followCreator('${escapeHtml(creatorId)}', decodeURIComponent('${creatorUsernameJs}'), event)"
+                        ${isFollowed ? "disabled" : ""}
                       >
-
-                        ${renderCaption(
-                          description,
-                          Number(v.id)
-                        )}
-
-                      </div>
-
+                        ${isFollowed ? "Followed" : "Follow"}
+                      </button>
                     `
-
                     : ""
                 }
 
-
-                <!-- AUDIO -->
-
-                <div class="audio-pill">
-
-                  <i
-                    class="bi bi-music-note-beamed"
-                  ></i>
-
-                  <span>
-                    Original Audio
-                  </span>
-
-                </div>
-
               </div>
+
+              ${
+                description
+                  ? `
+                    <div
+                      class="video-caption"
+                      id="caption-${id}"
+                    >
+                      ${renderCaption(description, id)}
+                    </div>
+                  `
+                  : ""
+              }
 
             </div>
 
           </div>
+        </div>
 
-
-          <!-- =================================
-               COMMENT BAR
-          ================================== -->
-
-          <button
-            type="button"
-            class="feed-comment-bar"
-            onclick="openCommentsPage(
-              ${Number(v.id)},
-              event
-            )"
-          >
-
-            <span class="comment-face">
-
-              <i
-                class="bi bi-emoji-smile"
-              ></i>
-
-            </span>
-
-            <span class="comment-placeholder">
-              Add Comment...
-            </span>
-
-          </button>
-
-
-          <!-- =================================
-               SHARE BUTTON
-          ================================== -->
-
-          <button
-            type="button"
-            class="feed-share-button"
-            onclick="shareContent(
-              ${Number(v.id)},
-              event
-            )"
-            aria-label="Share"
-          >
-
-            <i class="bi bi-send-fill"></i>
-
-          </button>
-
-
-        </article>
-
-      `;
-
-    }
-  );
-
-
-  // ===================================
-  // INSERT
-  // ===================================
+      </article>
+    `;
+  });
 
   if (replace) {
-
-    feed.innerHTML =
-      html;
-
+    feed.innerHTML = html;
+  } else {
+    feed.insertAdjacentHTML("beforeend", html);
   }
-
-  else {
-
-    feed.insertAdjacentHTML(
-      "beforeend",
-      html
-    );
-
-  }
-
-
-  // ===================================
-  // VIDEO / PAGINATION
-  // ===================================
 
   setupVideoObserver();
-
+  setupActiveCreatorObserver();
   setupLoadMore();
-
   openRequestedVideo();
-
 }
 
 
-// =====================================
-// CAPTION
-// =====================================
+/* =========================================================
+   DESCRIPTION / READ MORE
+========================================================= */
 
-function renderCaption(
-  text,
-  id
-) {
+function renderCaption(text, id) {
+  const caption = String(text || "").trim();
 
-  const caption =
-    String(text || "").trim();
+  if (!caption) return "";
 
+  const limit = 110;
 
-  if (!caption) {
-
-    return "";
-
-  }
-
-
-  const limit =
-    110;
-
-
-  if (
-    caption.length <= limit
-  ) {
-
+  if (caption.length <= limit) {
     return `
-      <div
-        class="description-text collapsed"
-        id="description-${id}"
-      >
+      <div class="description-text">
         ${escapeHtml(caption)}
       </div>
     `;
-
   }
 
-
-  const shortText =
-    caption
-      .slice(0, limit)
-      .trimEnd();
-
+  const shortText = caption.slice(0, limit).trimEnd();
 
   return `
     <div
       class="description-text collapsed"
       id="description-${id}"
-      onclick="toggleDescription('${id}', event)"
     >
-
       <span class="description-short">
         ${escapeHtml(shortText)}…
       </span>
 
       <span
+        class="description-full"
+        id="description-full-${id}"
+        style="display:none"
+      >${escapeHtml(caption)}</span>
+
+      <button
+        type="button"
         class="read-more"
         id="read-more-${id}"
+        onclick="toggleDescription('${id}', event)"
       >
         Read more
-      </span>
-
+      </button>
     </div>
   `;
-
 }
 
-
-// =====================================
-// TOGGLE DESCRIPTION
-// =====================================
-
-function toggleDescription(
-  id,
-  event
-) {
-
+function toggleDescription(id, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
+  const element = document.getElementById(
+    `description-${id}`
+  );
 
-  const element =
-    document.getElementById(
-      `description-${id}`
-    );
+  const shortText = element?.querySelector(
+    ".description-short"
+  );
 
+  const fullText = document.getElementById(
+    `description-full-${id}`
+  );
 
-  if (!element) {
+  const button = document.getElementById(
+    `read-more-${id}`
+  );
 
+  if (!element || !shortText || !fullText || !button) {
     return;
-
   }
 
-
-  const readMore =
-    document.getElementById(
-      `read-more-${id}`
-    );
-
-
-  const expanded =
-    element.classList.contains(
-      "expanded"
-    );
-
+  const expanded = element.classList.contains("expanded");
 
   if (expanded) {
+    element.classList.remove("expanded");
+    element.classList.add("collapsed");
 
-    element.classList.remove(
-      "expanded"
-    );
+    shortText.style.display = "";
+    fullText.style.display = "none";
 
-    element.classList.add(
-      "collapsed"
-    );
+    button.textContent = "Read more";
+  } else {
+    element.classList.remove("collapsed");
+    element.classList.add("expanded");
 
+    shortText.style.display = "none";
+    fullText.style.display = "inline";
 
-    if (readMore) {
-
-      readMore.textContent =
-        "Read more";
-
-    }
-
+    button.textContent = "Show less";
   }
-
-  else {
-
-    element.classList.remove(
-      "collapsed"
-    );
-
-    element.classList.add(
-      "expanded"
-    );
-
-
-    if (readMore) {
-
-      readMore.textContent =
-        "Show less";
-
-    }
-
-  }
-
 }
 
 
-// =====================================
-// ESCAPE HTML
-// =====================================
+/* =========================================================
+   ESCAPE HTML
+========================================================= */
 
-function escapeHtml(
-  value
-) {
-
-  return String(
-    value ?? ""
-  )
-    .replace(
-      /&/g,
-      "&amp;"
-    )
-    .replace(
-      /</g,
-      "&lt;"
-    )
-    .replace(
-      />/g,
-      "&gt;"
-    )
-    .replace(
-      /"/g,
-      "&quot;"
-    )
-    .replace(
-      /'/g,
-      "&#039;"
-    );
-
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 
-// =====================================
-// COUNT FORMAT
-// =====================================
+/* =========================================================
+   COUNT FORMAT
+========================================================= */
 
-function formatCount(
-  number
-) {
+function formatCount(number) {
+  const value = Number(number || 0);
 
-  const value =
-    Number(
-      number || 0
-    );
-
-
-  if (
-    value >= 1000000
-  ) {
-
+  if (value >= 1000000) {
     return (
       (value / 1000000)
         .toFixed(1)
-        .replace(".0", "") +
-      "m"
+        .replace(".0", "") + "m"
     );
-
   }
 
-
-  if (
-    value >= 1000
-  ) {
-
+  if (value >= 1000) {
     return (
       (value / 1000)
         .toFixed(1)
-        .replace(".0", "") +
-      "k"
+        .replace(".0", "") + "k"
     );
-
   }
 
-
   return value.toString();
-
 }
 
 
-// =====================================
-// VIDEO AUTOPLAY
-// =====================================
+/* =========================================================
+   VIDEO AUTOPLAY
+========================================================= */
 
 function setupVideoObserver() {
-
   if (videoObserver) {
-
     videoObserver.disconnect();
-
     videoObserver = null;
-
   }
 
+  if (!feed || !("IntersectionObserver" in window)) return;
 
-  if (!feed) {
+  const videos = feed.querySelectorAll("video.feed-video");
 
-    return;
+  if (!videos.length) return;
 
-  }
+  videoObserver = new IntersectionObserver(
+    entries => {
+      entries.forEach(entry => {
+        const video = entry.target;
 
-
-  const videos =
-    feed.querySelectorAll(
-      "video.feed-video"
-    );
-
-
-  if (!videos.length) {
-
-    return;
-
-  }
-
-
-  if (
-    !("IntersectionObserver" in window)
-  ) {
-
-    return;
-
-  }
-
-
-  videoObserver =
-    new IntersectionObserver(
-
-      entries => {
-
-        entries.forEach(
-          entry => {
-
-            const video =
-              entry.target;
-
-
-            if (
-              entry.isIntersecting &&
-              entry.intersectionRatio >= 0.7
-            ) {
-
-              video
-                .play()
-                .catch(
-                  () => {}
-                );
-
-            }
-
-            else {
-
-              video.pause();
-
-            }
-
-          }
-        );
-
-      },
-
-      {
-        threshold: [
-          0,
-          0.7,
-          1
-        ]
-      }
-
-    );
-
-
-  videos.forEach(
-    video => {
-
-      videoObserver.observe(
-        video
-      );
-
+        if (
+          entry.isIntersecting &&
+          entry.intersectionRatio >= 0.7
+        ) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
+    },
+    {
+      threshold: [0, 0.7, 1]
     }
   );
 
+  videos.forEach(video => {
+    videoObserver.observe(video);
+  });
 }
 
 
-// =====================================
-// VIDEO TAP
-// =====================================
+/* =========================================================
+   VIDEO TAP / DOUBLE TAP
+========================================================= */
 
-function handleVideoTap(
-  index,
-  contentId,
-  event
-) {
-
+function handleVideoTap(index, contentId, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
+  const now = Date.now();
+  const video = document.getElementById(`video${index}`);
 
-  const now =
-    Date.now();
+  if (!video) return;
 
-
-  const video =
-    document.getElementById(
-      `video${index}`
-    );
-
-
-  if (!video) {
-
-    return;
-
-  }
-
-
-  // ===================================
-  // DOUBLE TAP
-  // ===================================
-
-  if (
-    now - lastTap < 300
-  ) {
-
-    pressUnderstand(
-      contentId
-    );
-
-  }
-
-  else {
-
-    // =================================
-    // SINGLE TAP
-    // =================================
-
-    if (
-      video.paused
-    ) {
-
-      video
-        .play()
-        .catch(
-          () => {}
-        );
-
-    }
-
-    else {
-
+  if (now - lastTap < 300) {
+    pressUnderstand(contentId);
+  } else {
+    if (video.paused) {
+      video.play().catch(() => {});
+    } else {
       video.pause();
-
     }
-
   }
 
-
-  lastTap =
-    now;
-
+  lastTap = now;
 }
 
 
-// =====================================
-// CREATOR PROFILE
-// =====================================
+/* =========================================================
+   CREATOR PROFILE
+========================================================= */
 
-function openCreatorProfile(
-  username,
-  event
-) {
-
+function openCreatorProfile(username, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
+  if (!username) return;
 
-  if (!username) {
-
-    return;
-
-  }
-
-
-  window.location.href =
-    `profile.html?user=${encodeURIComponent(
-      username
-    )}`;
-
+  window.location.href = getCreatorProfileTarget(username);
 }
 
 
-// =====================================
-// FOLLOW CREATOR
-// =====================================
+/* =========================================================
+   FOLLOW CREATOR
+========================================================= */
 
-async function followCreator(
-  creatorId,
-  username,
-  event
-) {
-
+async function followCreator(creatorId, username, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
-
-  const token =
-    localStorage.getItem(
-      "token"
-    );
-
+  const token = localStorage.getItem("token");
 
   if (!token) {
-
-    window.location.href =
-      "login.html";
-
+    window.location.href = "login.html";
     return;
-
   }
-
 
   if (!creatorId) {
-
-    openCreatorProfile(
-      username
-    );
-
+    openCreatorProfile(username);
     return;
-
   }
 
+  const creatorKey = String(creatorId);
+
+  if (followedCreators.has(creatorKey)) {
+    updateFollowButtons(creatorKey);
+    return;
+  }
+
+  const button = event?.currentTarget;
+
+  if (button) {
+    button.disabled = true;
+  }
 
   try {
-
-    const res =
-      await fetch(
-        `${FEED_API_BASE}/purview/${creatorId}`,
-        {
-          method: "POST",
-
-          headers: {
-            Authorization:
-              `Bearer ${token}`
-          }
+    const res = await fetch(
+      `${FEED_API_BASE}/purview/${encodeURIComponent(creatorId)}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`
         }
-      );
+      }
+    );
 
-
-    if (
-      res.status === 401
-    ) {
-
+    if (res.status === 401) {
       logoutUser();
-
       return;
-
     }
 
+    const data = await safeJsonResponse(res);
 
-    if (!res.ok) {
+    const responseMessage = String(
+      data?.message || ""
+    ).toLowerCase();
 
-      const data =
-        await safeJsonResponse(
-          res
-        );
+    const alreadyFollowed =
+      responseMessage.includes("already") ||
+      responseMessage.includes("exists") ||
+      responseMessage.includes("in purview");
 
-
+    if (!res.ok && !alreadyFollowed) {
       throw new Error(
-        data?.message ||
-        "Follow request failed."
+        data?.message || "Follow request failed."
       );
-
     }
 
+    followedCreators.add(creatorKey);
+    saveFollowedCreators();
 
-    const button =
-      event?.currentTarget;
+    updateFollowButtons(creatorKey);
 
+  } catch (error) {
+    console.error("Follow failed:", error);
 
     if (button) {
-
-      button.textContent =
-        "Following";
-
-      button.classList.add(
-        "following"
-      );
-
+      button.disabled = false;
     }
 
-
-  } catch (err) {
-
-    console.error(
-      "Follow failed:",
-      err
-    );
-
-
-    alert(
-      err?.message ||
-      "Unable to follow creator."
-    );
-
+    alert(error?.message || "Unable to follow creator.");
   }
+}
 
+function updateFollowButtons(creatorId) {
+  document.querySelectorAll(".follow-btn").forEach(button => {
+    if (String(button.dataset.creatorId) !== String(creatorId)) {
+      return;
+    }
+
+    button.textContent = "Followed";
+    button.classList.add("following");
+    button.disabled = true;
+  });
 }
 
 
-// =====================================
-// UNDERSTAND
-// =====================================
+/* =========================================================
+   UNDERSTAND / LOVE
+========================================================= */
 
-async function pressUnderstand(
-  contentId,
-  event
-) {
-
+async function pressUnderstand(contentId, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
+  const key = String(contentId);
 
-  const token =
-    localStorage.getItem(
-      "token"
-    );
+  if (understoodPosts.has(key) || understandInFlight.has(key)) {
+    return;
+  }
 
+  const token = localStorage.getItem("token");
 
   if (!token) {
-
-    window.location.href =
-      "login.html";
-
+    window.location.href = "login.html";
     return;
-
   }
 
+  understandInFlight.add(key);
+
+  const button = document.getElementById(
+    `understand-action-${contentId}`
+  );
+
+  if (button) {
+    button.disabled = true;
+  }
 
   try {
-
-    const res =
-      await fetch(
-        `${FEED_API_BASE}/videos/${contentId}/understand`,
-        {
-          method: "POST",
-
-          headers: {
-            Authorization:
-              `Bearer ${token}`
-          }
+    const res = await fetch(
+      `${FEED_API_BASE}/videos/${encodeURIComponent(contentId)}/understand`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`
         }
-      );
+      }
+    );
 
-
-    if (
-      res.status === 401
-    ) {
-
+    if (res.status === 401) {
       logoutUser();
-
       return;
-
     }
 
-
-    const data =
-      await safeJsonResponse(
-        res
-      );
-
+    const data = await safeJsonResponse(res);
 
     if (!res.ok) {
-
       throw new Error(
-        data?.message ||
-        "Unable to update understanding."
+        data?.message || "Unable to update understanding."
       );
-
     }
 
+    understoodPosts.add(key);
 
-    const countEl =
-      document.getElementById(
-        `understand-${contentId}`
-      );
+    if (button) {
+      button.classList.add("understood");
+      button.setAttribute("aria-pressed", "true");
 
+      const icon = button.querySelector("i");
 
-    if (countEl) {
+      if (icon) {
+        icon.className = "bi bi-heart-fill";
+      }
+    }
 
-      countEl.innerText =
-        formatCount(
-          data?.understandCount ||
-          0
+    const countElement = document.getElementById(
+      `understand-${contentId}`
+    );
+
+    if (countElement) {
+      const updatedCount =
+        data?.understandCount ??
+        data?.video?.understandCount;
+
+      if (updatedCount != null) {
+        countElement.textContent = formatCount(updatedCount);
+
+        const post = posts.find(
+          item => String(item.id) === key
         );
 
+        if (post) {
+          post.understandCount = Number(updatedCount);
+        }
+      } else {
+        const post = posts.find(
+          item => String(item.id) === key
+        );
+
+        const nextCount =
+          Number(post?.understandCount || 0) + 1;
+
+        if (post) {
+          post.understandCount = nextCount;
+        }
+
+        countElement.textContent = formatCount(nextCount);
+      }
     }
 
-  } catch (err) {
+  } catch (error) {
+    console.error("Understand failed:", error);
+    alert(error?.message || "Unable to understand this post.");
 
-    console.error(
-      "Understand failed:",
-      err
-    );
+  } finally {
+    understandInFlight.delete(key);
 
+    if (button) {
+      button.disabled = understoodPosts.has(key);
+    }
   }
-
 }
 
 
-// =====================================
-// COMMENTS
-// =====================================
+/* =========================================================
+   COMMENTS
+========================================================= */
 
-function openCommentsPage(
-  contentId,
-  event
-) {
-
+function openCommentsPage(contentId, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
-
 
   window.location.href =
-    `comments.html?video=${encodeURIComponent(
-      contentId
-    )}`;
-
+    `comments.html?video=${encodeURIComponent(contentId)}`;
 }
 
 
-// =====================================
-// CHECK SAVED
-// =====================================
+/* =========================================================
+   CHECK SAVED CONTENT
+========================================================= */
 
-async function checkSavedContent(
-  contentId
-) {
-
-  const token =
-    localStorage.getItem(
-      "token"
-    );
-
+async function checkSavedContent(contentId) {
+  const token = localStorage.getItem("token");
 
   if (!token) {
-
     return {
       saved: false,
       savedId: null
     };
-
   }
 
-
   try {
-
-    const res =
-      await fetch(
-        `${FEED_API_BASE}/saved/check/${encodeURIComponent(
-          contentId
-        )}`,
-        {
-          method: "GET",
-
-          headers: {
-            Authorization:
-              `Bearer ${token}`
-          }
+    const res = await fetch(
+      `${FEED_API_BASE}/saved/check/${encodeURIComponent(contentId)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
         }
-      );
+      }
+    );
 
-
-    if (
-      res.status === 401
-    ) {
-
+    if (res.status === 401) {
       logoutUser();
 
       return {
         saved: false,
         savedId: null
       };
-
     }
-
 
     if (!res.ok) {
-
-      throw new Error(
-        `Saved check failed: ${res.status}`
-      );
-
+      throw new Error(`Saved check failed: ${res.status}`);
     }
 
-
-    const data =
-      await safeJsonResponse(
-        res
-      );
-
+    const data = await safeJsonResponse(res);
 
     const state = {
-
-      saved:
-        Boolean(
-          data?.saved
-        ),
-
-      savedId:
-        data?.savedId ||
-        null
-
+      saved: Boolean(data?.saved),
+      savedId: data?.savedId || data?.id || null
     };
 
-
-    savedState.set(
-      String(contentId),
-      state
-    );
-
+    savedState.set(String(contentId), state);
 
     return state;
 
-
   } catch (error) {
-
-    console.error(
-      "Check saved state failed:",
-      error
-    );
-
+    console.error("Check saved state failed:", error);
 
     return {
-
       saved: false,
-
       savedId: null
-
     };
-
   }
-
 }
 
 
-// =====================================
-// IS SAVED
-// =====================================
+/* =========================================================
+   IS SAVED
+========================================================= */
 
-function isVideoSaved(
-  contentId
-) {
+function isVideoSaved(contentId) {
+  const state = savedState.get(String(contentId));
 
-  const state =
-    savedState.get(
-      String(contentId)
-    );
-
-
-  return Boolean(
-    state?.saved
-  );
-
+  return Boolean(state?.saved);
 }
 
 
-// =====================================
-// LOAD SAVED STATES
-// =====================================
+/* =========================================================
+   LOAD SAVED STATES
+========================================================= */
 
-async function loadSavedStates(
-  videos
-) {
+async function loadSavedStates(videos) {
+  const token = localStorage.getItem("token");
 
-  const token =
-    localStorage.getItem(
-      "token"
-    );
-
-
-  if (!token) {
-
+  if (!token || !Array.isArray(videos) || !videos.length) {
     return;
-
   }
-
-
-  if (
-    !Array.isArray(videos) ||
-    !videos.length
-  ) {
-
-    return;
-
-  }
-
 
   await Promise.all(
-    videos.map(
-      video => {
-
-        if (
-          !video ||
-          video.id == null
-        ) {
-
-          return Promise.resolve();
-
-        }
-
-
-        return checkSavedContent(
-          video.id
-        );
-
+    videos.map(video => {
+      if (!video || video.id == null) {
+        return Promise.resolve();
       }
-    )
-  );
 
+      return checkSavedContent(video.id);
+    })
+  );
 }
 
 
-// =====================================
-// TOGGLE SAVE
-// =====================================
+/* =========================================================
+   TOGGLE SAVE
+========================================================= */
 
-async function toggleSaveVideo(
-  contentId,
-  event
-) {
-
+async function toggleSaveVideo(contentId, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
-
-  const token =
-    localStorage.getItem(
-      "token"
-    );
-
+  const token = localStorage.getItem("token");
 
   if (!token) {
-
-    window.location.href =
-      "login.html";
-
+    window.location.href = "login.html";
     return;
-
   }
 
+  const key = String(contentId);
 
-  const key =
-    String(contentId);
+  let state = savedState.get(key);
 
-
-  let state =
-    savedState.get(
-      key
-    );
-
-
-  const button =
-    document.getElementById(
-      `save-action-${contentId}`
-    );
-
+  const button = document.getElementById(
+    `save-action-${contentId}`
+  );
 
   if (button) {
-
-    button.disabled =
-      true;
-
+    button.disabled = true;
   }
 
-
   try {
-
     if (!state) {
-
-      state =
-        await checkSavedContent(
-          contentId
-        );
-
+      state = await checkSavedContent(contentId);
     }
 
+    /* REMOVE SAVED CONTENT */
 
-    // =================================
-    // UNSAVE
-    // =================================
-
-    if (
-      state?.saved
-    ) {
-
+    if (state?.saved) {
       if (!state.savedId) {
-
-        state =
-          await checkSavedContent(
-            contentId
-          );
-
+        state = await checkSavedContent(contentId);
       }
 
-
       if (!state?.savedId) {
-
         throw new Error(
           "Saved item ID was not returned by the server."
         );
-
       }
 
-
-      const res =
-        await fetch(
-          `${FEED_API_BASE}/saved/${encodeURIComponent(
-            state.savedId
-          )}`,
-          {
-            method: "DELETE",
-
-            headers: {
-              Authorization:
-                `Bearer ${token}`
-            }
+      const res = await fetch(
+        `${FEED_API_BASE}/saved/${encodeURIComponent(state.savedId)}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`
           }
-        );
+        }
+      );
 
-
-      if (
-        res.status === 401
-      ) {
-
+      if (res.status === 401) {
         logoutUser();
-
         return;
-
       }
 
-
-      const data =
-        await safeJsonResponse(
-          res
-        );
-
+      const data = await safeJsonResponse(res);
 
       if (!res.ok) {
-
         throw new Error(
-          data?.message ||
-          "Unable to remove saved content."
+          data?.message || "Unable to remove saved content."
         );
-
       }
 
+      savedState.set(key, {
+        saved: false,
+        savedId: null
+      });
 
-      savedState.set(
-        key,
-        {
-          saved: false,
-          savedId: null
-        }
-      );
-
-
-      updateSaveButton(
-        contentId,
-        false
-      );
-
+      updateSaveButton(contentId, false);
 
       return;
-
     }
 
+    /* SAVE CONTENT */
 
-    // =================================
-    // SAVE
-    // =================================
+    const res = await fetch(
+      `${FEED_API_BASE}/saved`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          contentId: Number(contentId)
+        })
+      }
+    );
 
-    const res =
-      await fetch(
-        `${FEED_API_BASE}/saved`,
-        {
-          method: "POST",
-
-          headers: {
-
-            Authorization:
-              `Bearer ${token}`,
-
-            "Content-Type":
-              "application/json"
-
-          },
-
-          body:
-            JSON.stringify({
-              contentId:
-                Number(contentId)
-            })
-
-        }
-      );
-
-
-    if (
-      res.status === 401
-    ) {
-
+    if (res.status === 401) {
       logoutUser();
-
       return;
-
     }
 
-
-    const data =
-      await safeJsonResponse(
-        res
-      );
-
+    const data = await safeJsonResponse(res);
 
     if (!res.ok) {
-
       throw new Error(
-        data?.message ||
-        "Unable to save content."
+        data?.message || "Unable to save content."
       );
-
     }
-
 
     const savedId =
       data?.data?.id ||
       data?.id ||
       data?.savedId ||
-      state?.savedId ||
       null;
 
+    savedState.set(key, {
+      saved: true,
+      savedId
+    });
 
-    savedState.set(
-      key,
-      {
-        saved: true,
-        savedId
-      }
-    );
-
-
-    updateSaveButton(
-      contentId,
-      true
-    );
-
+    updateSaveButton(contentId, true);
 
   } catch (error) {
-
-    console.error(
-      "Save content failed:",
-      error
-    );
-
+    console.error("Save content failed:", error);
 
     alert(
-      error?.message ||
-      "Unable to update saved content."
+      error?.message || "Unable to update saved content."
     );
 
-  }
-
-  finally {
-
+  } finally {
     if (button) {
-
-      button.disabled =
-        false;
-
+      button.disabled = false;
     }
-
   }
-
 }
 
 
-// =====================================
-// UPDATE SAVE BUTTON
-// =====================================
+/* =========================================================
+   UPDATE SAVE BUTTON
+========================================================= */
 
-function updateSaveButton(
-  contentId,
-  isSaved
-) {
+function updateSaveButton(contentId, isSaved) {
+  const button = document.getElementById(
+    `save-action-${contentId}`
+  );
 
-  const button =
-    document.getElementById(
-      `save-action-${contentId}`
-    );
+  if (!button) return;
 
-
-  if (!button) {
-
-    return;
-
-  }
-
-
-  const icon =
-    button.querySelector(
-      "i"
-    );
-
+  const icon = button.querySelector("i");
 
   if (isSaved) {
-
-    button.classList.add(
-      "saved"
-    );
-
-
-    button.setAttribute(
-      "aria-label",
-      "Remove from saved"
-    );
-
+    button.classList.add("saved");
+    button.setAttribute("aria-label", "Remove from saved");
 
     if (icon) {
-
-      icon.className =
-        "bi bi-bookmark-fill";
-
+      icon.className = "bi bi-bookmark-fill";
     }
-
-  }
-
-  else {
-
-    button.classList.remove(
-      "saved"
-    );
-
-
-    button.setAttribute(
-      "aria-label",
-      "Save content"
-    );
-
+  } else {
+    button.classList.remove("saved");
+    button.setAttribute("aria-label", "Save content");
 
     if (icon) {
-
-      icon.className =
-        "bi bi-bookmark";
-
+      icon.className = "bi bi-bookmark";
     }
-
   }
-
 }
 
 
-// =====================================
-// SAFE JSON RESPONSE
-// =====================================
+/* =========================================================
+   SAFE JSON RESPONSE
+========================================================= */
 
-async function safeJsonResponse(
-  response
-) {
+async function safeJsonResponse(response) {
+  if (!response) return null;
 
-  if (!response) {
+  const text = await response.text();
 
-    return null;
-
-  }
-
-
-  const text =
-    await response.text();
-
-
-  if (!text) {
-
-    return null;
-
-  }
-
+  if (!text) return null;
 
   try {
-
-    return JSON.parse(
-      text
-    );
-
-  }
-
-  catch {
-
+    return JSON.parse(text);
+  } catch {
     return {
       message: text
     };
-
   }
-
 }
 
 
-// =====================================
-// LOGOUT
-// =====================================
+/* =========================================================
+   LOGOUT
+========================================================= */
 
 function logoutUser() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
 
-  localStorage.removeItem(
-    "token"
-  );
-
-  localStorage.removeItem(
-    "user"
-  );
-
-
-  window.location.href =
-    "login.html";
-
+  window.location.href = "login.html";
 }
 
 
-// =====================================
-// OPEN SAVED PAGE
-// =====================================
+/* =========================================================
+   OPEN SAVED PAGE
+========================================================= */
 
 function openSavedPage() {
-
-  window.location.href =
-    "saved.html";
-
+  window.location.href = "saved.html";
 }
 
 
-// =====================================
-// SHARE
-// =====================================
+/* =========================================================
+   SHARE CONTENT
+========================================================= */
 
-async function shareContent(
-  id,
-  event
-) {
-
+async function shareContent(id, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
+  const content = posts.find(
+    item => String(item.id) === String(id)
+  );
 
-  const content =
-    posts.find(
-      item =>
-        String(item.id) ===
-        String(id)
-    );
+  const title = String(
+    content?.title || "Discover differently with Vindarr"
+  ).trim();
 
-
-  const title =
-    String(
-      content?.title ||
-      "Discover differently with Vindarr"
-    ).trim();
-
-
-  const description =
-    String(
-      content?.context ||
-      ""
-    ).trim();
-
+  const description = String(
+    content?.context || content?.description || ""
+  ).trim();
 
   const contentType =
     content?.type === "ebook"
@@ -2490,334 +1472,180 @@ async function shareContent(
           ? "product"
           : "video";
 
-
   const url =
-  `${window.location.origin}/video.html?id=${encodeURIComponent(id)}`;
+    `${window.location.origin}/video.html?id=${encodeURIComponent(id)}`;
 
-
-  let text =
+  let shareText =
     `Check out this ${contentType} on Vindarr: ${title}`;
 
-
   if (description) {
-
     const snippet =
       description.length > 180
         ? `${description.slice(0, 180).trimEnd()}…`
         : description;
 
-
-    text +=
-      `\n\n${snippet}`;
-
+    shareText += `\n\n${snippet}`;
   }
 
+  shareText += "\n\nDiscover differently with Vindarr.";
 
-  text +=
-    "\n\nDiscover differently with Vindarr.";
-
-
-  if (
-    typeof navigator.share === "function"
-  ) {
-
+  if (typeof navigator.share === "function") {
     try {
-
       await navigator.share({
-
         title,
-
-        text,
-
+        text: shareText,
         url
-
       });
-
 
       return;
 
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+
+      console.warn("Native share failed:", error);
     }
-
-    catch (error) {
-
-      if (
-        error?.name ===
-        "AbortError"
-      ) {
-
-        return;
-
-      }
-
-      console.warn(
-        "Native share failed:",
-        error
-      );
-
-    }
-
   }
-
 
   try {
-
     if (
       navigator.clipboard &&
-      typeof navigator.clipboard.writeText ===
-        "function"
+      typeof navigator.clipboard.writeText === "function"
     ) {
-
       await navigator.clipboard.writeText(
-        `${title}\n\n${text}\n\n${url}`
+        `${title}\n\n${shareText}\n\n${url}`
       );
 
-
-      alert(
-        "Vindarr content link copied."
-      );
-
+      alert("Vindarr content link copied.");
 
       return;
-
     }
-
+  } catch (error) {
+    console.warn("Clipboard failed:", error);
   }
 
-  catch (error) {
+  prompt("Copy this Vindarr link:", url);
+}
 
-    console.warn(
-      "Clipboard failed:",
-      error
-    );
 
+/* =========================================================
+   OPEN PRODUCT
+========================================================= */
+
+function openProduct(id, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
   }
 
+  window.location.href =
+    `product.html?id=${encodeURIComponent(id)}`;
+}
 
-  prompt(
-    "Copy this Vindarr link:",
-    url
+
+/* =========================================================
+   OPEN EBOOK
+========================================================= */
+
+function openEbook(id, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  window.location.href =
+    `product.html?id=${encodeURIComponent(id)}`;
+}
+
+
+/* =========================================================
+   LEGACY CAPTION HELPERS
+========================================================= */
+
+function expandCaption(id, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  const shortText = document.getElementById(
+    `caption-short-${id}`
   );
 
+  const fullText = document.getElementById(
+    `caption-full-${id}`
+  );
+
+  if (shortText) shortText.style.display = "none";
+
+  if (fullText) fullText.style.display = "block";
 }
 
-
-// =====================================
-// OPEN PRODUCT
-// =====================================
-
-function openProduct(
-  id,
-  event
-) {
-
+function collapseCaption(id, event) {
   if (event) {
-
     event.preventDefault();
-
     event.stopPropagation();
-
   }
 
+  const shortText = document.getElementById(
+    `caption-short-${id}`
+  );
 
-  window.location.href =
-    `product.html?id=${encodeURIComponent(
-      id
-    )}`;
+  const fullText = document.getElementById(
+    `caption-full-${id}`
+  );
 
+  if (fullText) fullText.style.display = "none";
+
+  if (shortText) shortText.style.display = "block";
 }
 
 
-// =====================================
-// OPEN EBOOK
-// =====================================
-
-function openEbook(
-  id,
-  event
-) {
-
-  if (event) {
-
-    event.preventDefault();
-
-    event.stopPropagation();
-
-  }
-
-
-  window.location.href =
-    `product.html?id=${encodeURIComponent(
-      id
-    )}`;
-
-}
-
-
-// =====================================
-// READ MORE
-// =====================================
-
-function expandCaption(
-  id,
-  event
-) {
-
-  if (event) {
-
-    event.preventDefault();
-
-    event.stopPropagation();
-
-  }
-
-
-  const shortText =
-    document.getElementById(
-      `caption-short-${id}`
-    );
-
-
-  const fullText =
-    document.getElementById(
-      `caption-full-${id}`
-    );
-
-
-  if (shortText) {
-
-    shortText.style.display =
-      "none";
-
-  }
-
-
-  if (fullText) {
-
-    fullText.style.display =
-      "block";
-
-  }
-
-}
-
-
-// =====================================
-// COLLAPSE CAPTION
-// =====================================
-
-function collapseCaption(
-  id,
-  event
-) {
-
-  if (event) {
-
-    event.preventDefault();
-
-    event.stopPropagation();
-
-  }
-
-
-  const shortText =
-    document.getElementById(
-      `caption-short-${id}`
-    );
-
-
-  const fullText =
-    document.getElementById(
-      `caption-full-${id}`
-    );
-
-
-  if (fullText) {
-
-    fullText.style.display =
-      "none";
-
-  }
-
-
-  if (shortText) {
-
-    shortText.style.display =
-      "block";
-
-  }
-
-}
-
-
-// =====================================
-// OPEN REQUESTED VIDEO
-// =====================================
+/* =========================================================
+   OPEN REQUESTED VIDEO
+========================================================= */
 
 function openRequestedVideo() {
+  if (!videoId || requestedVideoOpened) return;
 
-  if (!videoId) {
-
-    return;
-
-  }
-
-
-  setTimeout(
-    () => {
-
-      const target =
-        document.getElementById(
-          `video-${videoId}`
-        );
-
-
-      if (!target) {
-
-        return;
-
-      }
-
-
-      target.scrollIntoView({
-
-        behavior:
-          "smooth",
-
-        block:
-          "start"
-
-      });
-
-
-      target.classList.add(
-        "highlight-video"
-      );
-
-    },
-    300
+  const target = document.getElementById(
+    `video-${videoId}`
   );
 
+  if (!target) return;
+
+  requestedVideoOpened = true;
+
+  setTimeout(() => {
+    target.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+    target.classList.add("highlight-video");
+
+    const post = posts.find(
+      item => String(item.id) === String(videoId)
+    );
+
+    if (post) {
+      setActiveCreator(post);
+    }
+
+  }, 300);
 }
 
 
-// =====================================
-// LOAD MORE
-// =====================================
+/* =========================================================
+   LOAD MORE / SCROLL
+========================================================= */
 
 function setupLoadMore() {
-
-  if (!feed) {
-
-    return;
-
-  }
-
+  if (!feed) return;
 
   feed.removeEventListener(
     "scroll",
     handleInfiniteScroll
   );
-
 
   feed.addEventListener(
     "scroll",
@@ -2826,225 +1654,66 @@ function setupLoadMore() {
       passive: true
     }
   );
-
-
-  loadTrigger =
-    true;
-
 }
 
 
-// =====================================
-// INFINITE SCROLL
-// =====================================
+/* =========================================================
+   INFINITE SCROLL
+========================================================= */
 
 async function handleInfiniteScroll() {
-
-  if (!feed) {
-
+  if (
+    !feed ||
+    loadingMore ||
+    requestInProgress ||
+    !hasMore
+  ) {
     return;
-
   }
-
-
-  if (loadingMore) {
-
-    return;
-
-  }
-
-
-  if (!hasMore) {
-
-    return;
-
-  }
-
 
   const remaining =
     feed.scrollHeight -
     feed.scrollTop -
     feed.clientHeight;
 
+  if (remaining > 600) return;
 
-  if (
-    remaining > 600
-  ) {
+  loadingMore = true;
 
-    return;
-
-  }
-
-
-  loadingMore =
-    true;
-
-
-  const previousPage =
-    page;
-
-
+  const previousPage = page;
   page += 1;
 
-
-  console.log(
-    "Loading page:",
-    page
-  );
-
-
   try {
-
-    const loaded =
-      await loadVideos(
-        false
-      );
-
+    const loaded = await loadVideos(false);
 
     if (!loaded) {
+      page = previousPage;
 
-      page =
-        previousPage;
-
+      if (!hasMore) {
+        return;
+      }
     }
 
+  } catch (error) {
+    console.error("Infinite scroll failed:", error);
+    page = previousPage;
+
+  } finally {
+    loadingMore = false;
   }
-
-  catch (err) {
-
-    console.error(
-      "Infinite scroll failed:",
-      err
-    );
-
-
-    page =
-      previousPage;
-
-  }
-
-  finally {
-
-    loadingMore =
-      false;
-
-  }
-
 }
 
 
-// =====================================
-// NOTIFICATIONS
-// =====================================
+/* =========================================================
+   INITIAL LOAD
+========================================================= */
 
-function openNotifications(
-  event
-) {
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    await loadVideos(true);
+    setupLoadMore();
 
-  if (event) {
-
-    event.preventDefault();
-
-    event.stopPropagation();
-
+  } catch (error) {
+    console.error("Initial feed load failed:", error);
   }
-
-
-  const panel =
-    document.getElementById(
-      "notifDropdown"
-    );
-
-
-  if (!panel) {
-
-    window.location.href =
-      "notifications.html";
-
-    return;
-
-  }
-
-
-  panel.classList.toggle(
-    "active"
-  );
-
-}
-
-
-// =====================================
-// CLOSE NOTIFICATIONS
-// =====================================
-
-function closeNotifications() {
-
-  const panel =
-    document.getElementById(
-      "notifDropdown"
-    );
-
-
-  if (panel) {
-
-    panel.classList.remove(
-      "active"
-    );
-
-  }
-
-}
-
-
-// =====================================
-// FEED MENU
-// =====================================
-
-function openFeedMenu(
-  event
-) {
-
-  if (event) {
-
-    event.preventDefault();
-
-    event.stopPropagation();
-
-  }
-
-
-  window.location.href =
-    "menu.html";
-
-}
-
-
-// =====================================
-// INITIAL LOAD
-// =====================================
-
-document.addEventListener(
-  "DOMContentLoaded",
-  async () => {
-
-    try {
-
-      await loadVideos(
-        true
-      );
-
-      setupLoadMore();
-
-    }
-
-    catch (error) {
-
-      console.error(
-        "Initial feed load failed:",
-        error
-      );
-
-    }
-
-  }
-);
+});
