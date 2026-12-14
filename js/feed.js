@@ -37,6 +37,27 @@ const params = new URLSearchParams(window.location.search);
 const videoId = params.get("video");
 
 
+// =====================================
+// DISCOVERY FEED SESSION
+// =====================================
+
+const feedSession = (() => {
+
+  if (
+    window.crypto &&
+    typeof window.crypto.randomUUID === "function"
+  ) {
+    return window.crypto.randomUUID();
+  }
+
+  return (
+    Date.now().toString(36) +
+    Math.random().toString(36).slice(2) +
+    Math.random().toString(36).slice(2)
+  );
+
+})();
+
 /* =========================================================
    API BASE
 ========================================================= */
@@ -281,12 +302,12 @@ async function loadVideos(reset = true) {
     const requestedPage = page;
 
     const res = await fetch(
-      `${FEED_API_BASE}/videos/feed?page=${requestedPage}&limit=10&_=${Date.now()}`,
-      {
-        method: "GET",
-        cache: "no-store"
-      }
-    );
+  `${FEED_API_BASE}/videos/feed?page=${requestedPage}&limit=10&session=${encodeURIComponent(feedSession)}&_=${Date.now()}`,
+  {
+    method: "GET",
+    cache: "no-store"
+  }
+);
 
     if (!res.ok) {
       throw new Error(`Video request failed: ${res.status}`);
