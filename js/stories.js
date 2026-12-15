@@ -1,7 +1,8 @@
 // ===============================================
 // VINDARR STORIES
 // Full-screen story experience
-// Video playback with sound and manual controls
+// Session-based discovery
+// Image and video stories with sound controls
 // ===============================================
 
 'use strict';
@@ -15,14 +16,16 @@ let hasMoreStories = true;
 let publishingStory = false;
 
 let storyObserver = null;
+let storySession = createStorySession();
+
+const STORY_PAGE_SIZE = 6;
 
 const getToken = () => localStorage.getItem('token') || '';
 
 const storyFeed = () => document.getElementById('storiesFeed');
 
-
 // ===============================================
-// STORY DISCOVERY SESSION
+// DISCOVERY SESSION
 // ===============================================
 
 function createStorySession() {
@@ -39,8 +42,6 @@ function createStorySession() {
     Math.random().toString(36).slice(2)
   );
 }
-
-let storySession = createStorySession();
 
 // ===============================================
 // HELPERS
@@ -90,6 +91,7 @@ function getStoryUsername(story) {
   return (
     story.username ||
     story.user?.username ||
+    story.author ||
     'Vindarr member'
   );
 }
@@ -118,9 +120,9 @@ function getStoryMediaUrl(story) {
 function setStoryLoading(show) {
   const loader = document.getElementById('storyLoading');
 
-  if (!loader) return;
-
-  loader.classList.toggle('hidden', !show);
+  if (loader) {
+    loader.classList.toggle('hidden', !show);
+  }
 }
 
 function setStoryStatus(message = '', type = '') {
@@ -144,11 +146,42 @@ async function readError(response) {
       return data.message.join(', ');
     }
 
-    return data.message || data.error || JSON.stringify(data);
-
+    return (
+      data.message ||
+      data.error ||
+      'Something went wrong. Please try again.'
+    );
   } catch {
     return 'Something went wrong. Please try again.';
   }
+}
+
+function getStoryHeaders() {
+  const headers = {
+    Accept: 'application/json'
+  };
+
+  const token = getToken();
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return headers;
+}
+
+function normalizeStoryResponse(result) {
+  if (Array.isArray(result)) return result;
+
+  if (Array.isArray(result?.data)) {
+    return result.data;
+  }
+
+  if (Array.isArray(result?.results)) {
+    return result.results;
+  }
+
+  return [];
 }
 
 // ===============================================
@@ -156,50 +189,40 @@ async function readError(response) {
 // ===============================================
 
 async function loadStories() {
-  if (loadingStories) return;
-
-  if (!hasMoreStories && page > 1) return;
+  if (loadingStories || !hasMoreStories) return false;
 
   loadingStories = true;
 
-  if (page === 1) {
+  const requestedPage = page;
+
+  if (requestedPage === 1) {
     setStoryLoading(true);
   }
 
   try {
-    const headers = {
-      Accept: 'application/json'
-    };
+    const url = new URL(
+      `${API_BASE_URL}/stories`,
+      window.location.origin
+    );
 
-    const token = getToken();
+    url.searchParams.set('page', String(requestedPage));
+    url.searchParams.set('limit', String(STORY_PAGE_SIZE));
+    url.searchParams.set('session', storySession);
 
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-
-    const response = await fetch(
-  `${API_BASE_URL}/stories?page=${page}&limit=6&session=${encodeURIComponent(storySession)}`,
-  {
-    headers,
-    cache: 'no-store',
-  }
-);
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: getStoryHeaders(),
+      cache: 'no-store'
+    });
 
     if (!response.ok) {
       throw new Error(await readError(response));
     }
 
     const result = await response.json();
+    const newStories = normalizeStoryResponse(result);
 
-    const newStories = Array.isArray(result)
-      ? result
-      : Array.isArray(result.data)
-        ? result.data
-        : Array.isArray(result.results)
-          ? result.results
-          : [];
-
-    if (page === 1) {
+    if (requestedPage === 1) {
       stories = newStories;
     } else {
       const existingIds = new Set(
@@ -209,30 +232,33 @@ async function loadStories() {
       newStories.forEach(story => {
         if (!existingIds.has(String(story.id))) {
           stories.push(story);
+          existingIds.add(String(story.id));
         }
       });
     }
 
     if (typeof result.hasMore === 'boolean') {
       hasMoreStories = result.hasMore;
-
     } else if (typeof result.total === 'number') {
       hasMoreStories = stories.length < result.total;
-
     } else {
-      hasMoreStories = newStories.length > 0;
+      hasMoreStories = newStories.length === STORY_PAGE_SIZE;
     }
 
     renderStories();
 
+    return true;
+
   } catch (error) {
     console.error('Stories loading error:', error);
 
-    if (page === 1) {
+    if (requestedPage === 1) {
       renderStoryError(
         error.message || 'Unable to load stories.'
       );
     }
+
+    return false;
 
   } finally {
     loadingStories = false;
@@ -252,7 +278,6 @@ function renderStories() {
   if (!stories.length) {
     feed.innerHTML = `
       <section class="story-state">
-
         <i class="bi bi-camera-reels"></i>
 
         <h2>No stories yet</h2>
@@ -266,7 +291,6 @@ function renderStories() {
           <i class="bi bi-plus-lg"></i>
           Create a story
         </button>
-
       </section>
     `;
 
@@ -287,9 +311,7 @@ function renderStories() {
       storyDate(story.createdAt)
     );
 
-    const savedStories = readSavedStories();
-
-    const isSaved = savedStories.includes(
+    const isSaved = readSavedStories().includes(
       String(story.id)
     );
 
@@ -298,7 +320,9 @@ function renderStories() {
     const progressDots = Array.from(
       { length: 7 },
       (_, dotIndex) => `
-        <span class="story-progress-dot ${dotIndex === activeDot ? 'active' : ''}"></span>
+        <span class="story-progress-dot ${
+          dotIndex === activeDot ? 'active' : ''
+        }"></span>
       `
     ).join('');
 
@@ -327,11 +351,10 @@ function renderStories() {
     const videoActions = mediaType === 'video'
       ? `
         <div class="story-action story-video-play-action">
-
           <button
             type="button"
             class="story-video-play-btn"
-            onclick="toggleStoryVideoPlayback('${id}', this)"
+            onclick="toggleStoryVideoPlayback('${id}')"
             aria-label="Play video"
             title="Play video"
           >
@@ -339,15 +362,13 @@ function renderStories() {
           </button>
 
           <span>Play</span>
-
         </div>
 
         <div class="story-action story-video-sound-action">
-
           <button
             type="button"
             class="story-video-sound-btn"
-            onclick="toggleStoryVideoSound('${id}', this)"
+            onclick="toggleStoryVideoSound('${id}')"
             aria-label="Mute video"
             title="Mute video"
           >
@@ -355,7 +376,6 @@ function renderStories() {
           </button>
 
           <span>Sound on</span>
-
         </div>
       `
       : '';
@@ -366,12 +386,10 @@ function renderStories() {
         data-story-id="${id}"
         data-media-type="${mediaType}"
       >
-
         ${mediaMarkup}
 
         <div class="story-feed-overlay"></div>
 
-        <!-- Vindarr logo -->
         <a
           class="story-brand"
           href="index.html"
@@ -380,18 +398,14 @@ function renderStories() {
           vind<span>@</span>rr
         </a>
 
-        <!-- Story progress indicators -->
         <div class="story-progress" aria-hidden="true">
           ${progressDots}
         </div>
 
-        <!-- Video, share and save controls -->
         <div class="story-actions">
-
           ${videoActions}
 
           <div class="story-action">
-
             <button
               type="button"
               onclick="shareStory('${id}')"
@@ -402,11 +416,9 @@ function renderStories() {
             </button>
 
             <span>Share</span>
-
           </div>
 
           <div class="story-action">
-
             <button
               type="button"
               class="${isSaved ? 'saved' : ''}"
@@ -415,22 +427,18 @@ function renderStories() {
               aria-label="${isSaved ? 'Remove saved story' : 'Save story'}"
               title="${isSaved ? 'Remove saved story' : 'Save story'}"
             >
-              <i class="bi ${isSaved ? 'bi-bookmark-fill' : 'bi-bookmark'}"></i>
+              <i class="bi ${
+                isSaved ? 'bi-bookmark-fill' : 'bi-bookmark'
+              }"></i>
             </button>
 
             <span>${isSaved ? 'Saved' : 'Save'}</span>
-
           </div>
-
         </div>
 
-        <!-- Story details -->
         <section class="story-bottom">
-
           <div class="story-user">
-
             <div class="story-avatar-wrap">
-
               <img
                 src="${avatar}"
                 class="story-avatar"
@@ -441,14 +449,12 @@ function renderStories() {
               <span class="story-verified">
                 <i class="bi bi-check-lg"></i>
               </span>
-
             </div>
 
             <div>
               <div class="story-name">@${username}</div>
               <div class="story-date">${date}</div>
             </div>
-
           </div>
 
           <h1 class="story-title">${title}</h1>
@@ -467,9 +473,7 @@ function renderStories() {
             <i class="bi bi-chevron-up"></i>
             <span>↑ Swipe up for next story</span>
           </div>
-
         </section>
-
       </article>
     `;
   }).join('');
@@ -489,9 +493,7 @@ function getStoryVideo(id) {
     document.querySelectorAll('.story-feed-card')
   ).find(item => item.dataset.storyId === storyId);
 
-  if (!card) return null;
-
-  return card.querySelector('.story-feed-video');
+  return card?.querySelector('.story-feed-video') || null;
 }
 
 function updateStoryVideoButtons(video) {
@@ -508,7 +510,9 @@ function updateStoryVideoButtons(video) {
     const isPlaying = !video.paused && !video.ended;
 
     playButton.innerHTML = `
-      <i class="bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}"></i>
+      <i class="bi ${
+        isPlaying ? 'bi-pause-fill' : 'bi-play-fill'
+      }"></i>
     `;
 
     playButton.setAttribute(
@@ -529,7 +533,9 @@ function updateStoryVideoButtons(video) {
 
   if (soundButton) {
     soundButton.innerHTML = `
-      <i class="bi ${video.muted ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'}"></i>
+      <i class="bi ${
+        video.muted ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'
+      }"></i>
     `;
 
     soundButton.setAttribute(
@@ -547,7 +553,6 @@ function updateStoryVideoButtons(video) {
 
 function setupStoryVideoControls() {
   document.querySelectorAll('.story-feed-video').forEach(video => {
-    // Videos start with sound enabled.
     video.muted = false;
     video.defaultMuted = false;
     video.volume = 1;
@@ -559,20 +564,10 @@ function setupStoryVideoControls() {
 
     video.dataset.controlsBound = 'true';
 
-    video.addEventListener('play', () => {
-      updateStoryVideoButtons(video);
-    });
-
-    video.addEventListener('pause', () => {
-      updateStoryVideoButtons(video);
-    });
-
-    video.addEventListener('ended', () => {
-      updateStoryVideoButtons(video);
-    });
-
-    video.addEventListener('volumechange', () => {
-      updateStoryVideoButtons(video);
+    ['play', 'pause', 'ended', 'volumechange'].forEach(eventName => {
+      video.addEventListener(eventName, () => {
+        updateStoryVideoButtons(video);
+      });
     });
 
     video.addEventListener('error', () => {
@@ -586,23 +581,17 @@ function setupStoryVideoControls() {
   });
 }
 
-// Play or pause an individual story video.
-async function toggleStoryVideoPlayback(id, button) {
+async function toggleStoryVideoPlayback(id) {
   const video = getStoryVideo(id);
 
   if (!video) return;
 
   if (video.paused || video.ended) {
     try {
-      // Playback begins from the user's button click.
       await video.play();
-
     } catch (error) {
       console.warn('Story video playback was blocked:', error);
-
-      updateStoryVideoButtons(video);
     }
-
   } else {
     video.pause();
   }
@@ -610,8 +599,7 @@ async function toggleStoryVideoPlayback(id, button) {
   updateStoryVideoButtons(video);
 }
 
-// Mute or unmute an individual story video.
-function toggleStoryVideoSound(id, button) {
+function toggleStoryVideoSound(id) {
   const video = getStoryVideo(id);
 
   if (!video) return;
@@ -636,7 +624,6 @@ function renderStoryError(message) {
 
   feed.innerHTML = `
     <section class="story-state">
-
       <i class="bi bi-exclamation-circle"></i>
 
       <h2>Stories unavailable</h2>
@@ -647,7 +634,6 @@ function renderStoryError(message) {
         <i class="bi bi-arrow-clockwise"></i>
         Try again
       </button>
-
     </section>
   `;
 }
@@ -670,9 +656,6 @@ function setupStoryObserver() {
 
         currentStory = entry.target;
 
-        // Pause videos belonging to stories outside the viewport.
-        // Do not autoplay the visible video. The user chooses when
-        // to start playback, so browsers can allow audio.
         document.querySelectorAll('.story-feed-video').forEach(video => {
           const videoCard = video.closest('.story-feed-card');
 
@@ -680,16 +663,6 @@ function setupStoryObserver() {
             video.pause();
           }
         });
-
-        const id = entry.target.dataset.storyId;
-
-        if (id) {
-          history.replaceState(
-            {},
-            '',
-            `${window.location.pathname}${window.location.search}`
-          );
-        }
       });
     },
     {
@@ -704,7 +677,7 @@ function setupStoryObserver() {
 }
 
 // ===============================================
-// LOAD MORE WHEN SWIPING UP
+// LOAD MORE
 // ===============================================
 
 async function handleStoryScroll() {
@@ -717,9 +690,16 @@ async function handleStoryScroll() {
 
   if (!nearBottom) return;
 
-  page += 1;
+  // Do not increment until the request succeeds.
+  const nextPage = page + 1;
 
-  await loadStories();
+  page = nextPage;
+
+  const success = await loadStories();
+
+  if (!success) {
+    page = nextPage - 1;
+  }
 }
 
 // ===============================================
@@ -729,15 +709,12 @@ async function handleStoryScroll() {
 async function refreshStories() {
   const menu = document.getElementById('storyMenu');
 
-  if (menu) {
-    menu.classList.remove('show');
-  }
+  menu?.classList.remove('show');
 
   document.querySelectorAll('.story-feed-video').forEach(video => {
     video.pause();
   });
 
-  // A refresh starts a completely new discovery session.
   storySession = createStorySession();
 
   page = 1;
@@ -767,7 +744,6 @@ function readSavedStories() {
     return Array.isArray(saved)
       ? saved.map(String)
       : [];
-
   } catch {
     return [];
   }
@@ -780,11 +756,9 @@ function saveStory(id) {
 
   const alreadySaved = saved.includes(storyId);
 
-  if (alreadySaved) {
-    saved = saved.filter(item => item !== storyId);
-  } else {
-    saved.push(storyId);
-  }
+  saved = alreadySaved
+    ? saved.filter(item => item !== storyId)
+    : [...saved, storyId];
 
   localStorage.setItem(
     'savedStories',
@@ -795,23 +769,25 @@ function saveStory(id) {
     `[data-save-story="${CSS.escape(storyId)}"]`
   );
 
-  if (button) {
-    button.classList.toggle('saved', !alreadySaved);
+  if (!button) return;
 
-    button.innerHTML = `
-      <i class="bi ${!alreadySaved ? 'bi-bookmark-fill' : 'bi-bookmark'}"></i>
-    `;
+  button.classList.toggle('saved', !alreadySaved);
 
-    button.setAttribute(
-      'aria-label',
-      !alreadySaved ? 'Remove saved story' : 'Save story'
-    );
+  button.innerHTML = `
+    <i class="bi ${
+      !alreadySaved ? 'bi-bookmark-fill' : 'bi-bookmark'
+    }"></i>
+  `;
 
-    const label = button.parentElement.querySelector('span');
+  button.setAttribute(
+    'aria-label',
+    !alreadySaved ? 'Remove saved story' : 'Save story'
+  );
 
-    if (label) {
-      label.textContent = !alreadySaved ? 'Saved' : 'Save';
-    }
+  const label = button.parentElement?.querySelector('span');
+
+  if (label) {
+    label.textContent = !alreadySaved ? 'Saved' : 'Save';
   }
 }
 
@@ -838,7 +814,6 @@ async function shareStory(id) {
 
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(shareData.url);
-
       alert('Story link copied.');
       return;
     }
@@ -850,7 +825,6 @@ async function shareStory(id) {
     temporaryInput.style.opacity = '0';
 
     document.body.appendChild(temporaryInput);
-
     temporaryInput.select();
 
     const copied = document.execCommand('copy');
@@ -884,11 +858,8 @@ function openStory(id) {
 // ===============================================
 
 function toggleStoryMenu() {
-  const menu = document.getElementById('storyMenu');
-
-  if (!menu) return;
-
-  menu.classList.toggle('show');
+  document.getElementById('storyMenu')
+    ?.classList.toggle('show');
 }
 
 // ===============================================
@@ -906,7 +877,6 @@ function openStoryModal() {
   if (!modal) return;
 
   modal.classList.add('show');
-
   modal.setAttribute('aria-hidden', 'false');
 
   document.body.style.overflow = 'hidden';
@@ -924,7 +894,6 @@ function closeStoryModal() {
   if (!modal) return;
 
   modal.classList.remove('show');
-
   modal.setAttribute('aria-hidden', 'true');
 
   document.body.style.overflow = '';
@@ -936,11 +905,8 @@ function closeStoryModal() {
 
 function setupStoryImagePreview() {
   const input = document.getElementById('storyImage');
-
   const imagePreview = document.getElementById('storyPreview');
-
   const videoPreview = document.getElementById('storyVideoPreview');
-
   const previewWrap = document.getElementById('storyPreviewWrap');
 
   if (!input || !imagePreview || !videoPreview || !previewWrap) {
@@ -950,20 +916,16 @@ function setupStoryImagePreview() {
   input.addEventListener('change', () => {
     const file = input.files?.[0];
 
-    const previousUrl = input.dataset.objectUrl;
-
-    if (previousUrl) {
-      URL.revokeObjectURL(previousUrl);
+    if (input.dataset.objectUrl) {
+      URL.revokeObjectURL(input.dataset.objectUrl);
+      delete input.dataset.objectUrl;
     }
-
-    delete input.dataset.objectUrl;
 
     clearStoryPreviewElements();
 
     if (!file) return;
 
     const isImage = file.type.startsWith('image/');
-
     const isVideo = file.type.startsWith('video/');
 
     if (!isImage && !isVideo) {
@@ -977,9 +939,6 @@ function setupStoryImagePreview() {
       return;
     }
 
-    // Backend limits:
-    // Images: 10 MB
-    // Videos: 100 MB
     const maxSize = isVideo
       ? 100 * 1024 * 1024
       : 10 * 1024 * 1024;
@@ -1004,7 +963,6 @@ function setupStoryImagePreview() {
     if (isImage) {
       imagePreview.src = objectUrl;
       imagePreview.hidden = false;
-
     } else {
       videoPreview.src = objectUrl;
       videoPreview.hidden = false;
@@ -1019,9 +977,7 @@ function setupStoryImagePreview() {
 
 function clearStoryPreviewElements() {
   const imagePreview = document.getElementById('storyPreview');
-
   const videoPreview = document.getElementById('storyVideoPreview');
-
   const previewWrap = document.getElementById('storyPreviewWrap');
 
   if (imagePreview) {
@@ -1044,10 +1000,8 @@ function clearStoryPreviewElements() {
 function clearStoryMedia() {
   const input = document.getElementById('storyImage');
 
-  const objectUrl = input?.dataset.objectUrl;
-
-  if (objectUrl) {
-    URL.revokeObjectURL(objectUrl);
+  if (input?.dataset.objectUrl) {
+    URL.revokeObjectURL(input.dataset.objectUrl);
   }
 
   if (input) {
@@ -1056,7 +1010,6 @@ function clearStoryMedia() {
   }
 
   clearStoryPreviewElements();
-
   setStoryStatus('');
 }
 
@@ -1068,17 +1021,12 @@ async function publishStory() {
   if (publishingStory) return;
 
   const titleInput = document.getElementById('storyTitle');
-
   const contentInput = document.getElementById('storyContent');
-
   const mediaInput = document.getElementById('storyImage');
-
   const button = document.querySelector('.publish-story-btn');
 
   const title = titleInput?.value.trim() || '';
-
   const content = contentInput?.value.trim() || '';
-
   const media = mediaInput?.files?.[0];
 
   if (!getToken()) {
@@ -1088,17 +1036,13 @@ async function publishStory() {
 
   if (!title) {
     setStoryStatus('Please enter a story title.', 'error');
-
     titleInput?.focus();
-
     return;
   }
 
   if (!content) {
     setStoryStatus('Please write your story.', 'error');
-
     contentInput?.focus();
-
     return;
   }
 
@@ -1107,12 +1051,10 @@ async function publishStory() {
       'Please choose an image or video for your story.',
       'error'
     );
-
     return;
   }
 
   const isImage = media.type.startsWith('image/');
-
   const isVideo = media.type.startsWith('video/');
 
   if (!isImage && !isVideo) {
@@ -1120,7 +1062,6 @@ async function publishStory() {
       'Only image and video files are supported.',
       'error'
     );
-
     return;
   }
 
@@ -1135,27 +1076,19 @@ async function publishStory() {
         : 'Image must not exceed 10 MB.',
       'error'
     );
-
     return;
   }
 
   const formData = new FormData();
 
   formData.append('title', title);
-
   formData.append('content', content);
-
-  // These names must match the backend FileFieldsInterceptor.
-  formData.append(
-    isVideo ? 'video' : 'image',
-    media
-  );
+  formData.append(isVideo ? 'video' : 'image', media);
 
   publishingStory = true;
 
   if (button) {
     button.disabled = true;
-
     button.innerHTML = `
       <span class="spinner-border spinner-border-sm"></span>
       Publishing story...
@@ -1165,39 +1098,28 @@ async function publishStory() {
   setStoryStatus('Uploading your story...');
 
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/stories`,
-      {
-        method: 'POST',
-
-        headers: {
-          Authorization: `Bearer ${getToken()}`
-        },
-
-        body: formData
-      }
-    );
+    const response = await fetch(`${API_BASE_URL}/stories`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${getToken()}`
+      },
+      body: formData
+    });
 
     if (!response.ok) {
       throw new Error(await readError(response));
     }
 
     titleInput.value = '';
-
     contentInput.value = '';
 
     clearStoryMedia();
 
-    setStoryStatus(
-      'Your story has been published.',
-      'success'
-    );
-
     page = 1;
-
     hasMoreStories = true;
-
     stories = [];
+
+    storySession = createStorySession();
 
     const feed = storyFeed();
 
@@ -1206,7 +1128,7 @@ async function publishStory() {
       feed.scrollTop = 0;
     }
 
-    storySession = createStorySession();
+    setStoryStatus('Your story has been published.', 'success');
 
     await loadStories();
 
@@ -1229,7 +1151,6 @@ async function publishStory() {
 
     if (button) {
       button.disabled = false;
-
       button.innerHTML = `
         <i class="bi bi-plus-lg"></i>
         Publish Story
@@ -1259,15 +1180,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     );
   }
 
-  // Close the options menu when clicking outside it.
   document.addEventListener('click', event => {
     const menu = document.getElementById('storyMenu');
 
     if (!menu) return;
 
+    const target = event.target;
+
+    if (!(target instanceof Element)) return;
+
     if (
-      menu.contains(event.target) ||
-      event.target.closest('.story-menu-btn')
+      menu.contains(target) ||
+      target.closest('.story-menu-btn')
     ) {
       return;
     }
@@ -1275,7 +1199,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     menu.classList.remove('show');
   });
 
-  // Close the create modal when its backdrop is clicked.
   const modal = document.getElementById('storyModal');
 
   if (modal) {
@@ -1286,7 +1209,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Escape key closes modal and menu.
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       closeStoryModal();
