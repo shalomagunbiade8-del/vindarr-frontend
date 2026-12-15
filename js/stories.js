@@ -20,6 +20,28 @@ const getToken = () => localStorage.getItem('token') || '';
 
 const storyFeed = () => document.getElementById('storiesFeed');
 
+
+// ===============================================
+// STORY DISCOVERY SESSION
+// ===============================================
+
+function createStorySession() {
+  if (
+    window.crypto &&
+    typeof window.crypto.randomUUID === 'function'
+  ) {
+    return window.crypto.randomUUID();
+  }
+
+  return (
+    Date.now().toString(36) +
+    Math.random().toString(36).slice(2) +
+    Math.random().toString(36).slice(2)
+  );
+}
+
+let storySession = createStorySession();
+
 // ===============================================
 // HELPERS
 // ===============================================
@@ -156,9 +178,12 @@ async function loadStories() {
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/stories?page=${page}&limit=6`,
-      { headers }
-    );
+  `${API_BASE_URL}/stories?page=${page}&limit=6&session=${encodeURIComponent(storySession)}`,
+  {
+    headers,
+    cache: 'no-store',
+  }
+);
 
     if (!response.ok) {
       throw new Error(await readError(response));
@@ -708,10 +733,12 @@ async function refreshStories() {
     menu.classList.remove('show');
   }
 
-  // Pause any videos before refreshing the feed.
   document.querySelectorAll('.story-feed-video').forEach(video => {
     video.pause();
   });
+
+  // A refresh starts a completely new discovery session.
+  storySession = createStorySession();
 
   page = 1;
   hasMoreStories = true;
@@ -1178,6 +1205,8 @@ async function publishStory() {
       feed.innerHTML = '';
       feed.scrollTop = 0;
     }
+
+    storySession = createStorySession();
 
     await loadStories();
 
