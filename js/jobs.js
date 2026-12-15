@@ -1,7 +1,8 @@
+
 // ======================================================
 // VINDARR JOBS
 // Full-screen video-first Jobs and Talent marketplace
-// Compatible with jobs.html and jobs.css
+// Session-based discovery + My Posts management
 // ======================================================
 
 (() => {
@@ -24,6 +25,7 @@
   const MAX_CV_SIZE = 10 * 1024 * 1024;
 
   const SAVED_JOBS_KEY = 'vindarrSavedJobs';
+  const JOBS_SESSION_KEY = 'vindarrJobsDiscoverySession';
 
   // ====================================================
   // STATE
@@ -51,6 +53,10 @@
   let jobVideoPreviewUrl = null;
   let talentCvPreviewUrl = null;
 
+  let myJobsPosts = [];
+  let myJobsLoading = false;
+  let activeEditPostId = null;
+
   // ====================================================
   // HTML ELEMENTS
   // ====================================================
@@ -76,6 +82,38 @@
   const removeCvBtn = document.getElementById('removeCvBtn');
 
   // ====================================================
+  // DISCOVERY SESSION
+  // ====================================================
+
+  function getJobsSessionId() {
+    try {
+      let sessionId = sessionStorage.getItem(JOBS_SESSION_KEY);
+
+      if (!sessionId) {
+        sessionId = (
+          window.crypto?.randomUUID
+            ? window.crypto.randomUUID()
+            : `jobs_${Date.now()}_${Math.random().toString(36).slice(2)}`
+        );
+
+        sessionStorage.setItem(JOBS_SESSION_KEY, sessionId);
+      }
+
+      return sessionId;
+    } catch (_) {
+      // Fallback for browsers that block sessionStorage.
+      if (!window.__vindarrJobsSession) {
+        window.__vindarrJobsSession =
+          `jobs_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      }
+
+      return window.__vindarrJobsSession;
+    }
+  }
+
+  const jobsSessionId = getJobsSessionId();
+
+  // ====================================================
   // GENERAL HELPERS
   // ====================================================
 
@@ -83,12 +121,13 @@
     return localStorage.getItem('token');
   }
 
-  function jobsAuthHeaders() {
+  function jobsAuthHeaders(extra = {}) {
     const token = jobsToken();
 
-    return token
-      ? { Authorization: `Bearer ${token}` }
-      : {};
+    return {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extra,
+    };
   }
 
   function escapeJobsHTML(value = '') {
@@ -97,7 +136,7 @@
       '<': '&lt;',
       '>': '&gt;',
       '"': '&quot;',
-      "'": '&#039;'
+      "'": '&#039;',
     })[character]);
   }
 
@@ -171,7 +210,7 @@
     return date.toLocaleDateString(undefined, {
       day: 'numeric',
       month: 'short',
-      year: 'numeric'
+      year: 'numeric',
     });
   }
 
@@ -186,14 +225,11 @@
   }
 
   function getJobAuthor(post) {
-    return post?.username ||
-      post?.author ||
-      'Vindarr Member';
+    return post?.username || post?.author || 'Vindarr Member';
   }
 
   function getJobAvatar(post) {
-    return safeJobsUrl(post?.avatar) ||
-      'https://i.pravatar.cc/150';
+    return safeJobsUrl(post?.avatar) || 'https://i.pravatar.cc/150';
   }
 
   function getJobPostType(post) {
@@ -269,40 +305,88 @@
   }
 
   // ====================================================
-  // SEARCH VISIBILITY
+  // REMOVE TOP PROGRESS INDICATOR
   // ====================================================
 
-  /*
-    The supplied CSS initially hides the search field until
-    it receives focus. This button gives users a way to open it.
-    It is added dynamically, so jobs.html does not need editing.
-  */
+  function removeJobsProgressIndicator() {
+    const selectors = [
+      '#jobsProgress',
+      '#jobsProgressBar',
+      '.jobs-progress',
+      '.jobs-progress-bar',
+      '.jobs-top-progress',
+      '.jobs-feed-progress',
+      '.jobs-page-progress',
+    ];
 
-  function setupJobsSearchToggle() {
+    document.querySelectorAll(selectors.join(',')).forEach(element => {
+      element.remove();
+    });
+  }
+
+  // ====================================================
+  // HEADER ACTIONS
+  // SEARCH + MY POSTS + PUBLISH
+  // ====================================================
+
+  function setupJobsHeaderActions() {
     const header = document.querySelector('.jobs-header');
 
     if (!header || !jobsSearchInput) return;
 
-    if (document.getElementById('jobsSearchToggle')) return;
-
-    const searchButton = document.createElement('button');
-
-    searchButton.type = 'button';
-    searchButton.id = 'jobsSearchToggle';
-    searchButton.className = 'publish-icon jobs-search-toggle';
-    searchButton.innerHTML = '<i class="bi bi-search"></i>';
-    searchButton.setAttribute('aria-label', 'Search jobs');
-    searchButton.title = 'Search jobs';
-
     const publishButton = document.getElementById('openPublishBtn');
 
-    if (publishButton) {
-      header.insertBefore(searchButton, publishButton);
-    } else {
-      header.appendChild(searchButton);
+    // Search icon.
+    let searchButton = document.getElementById('jobsSearchToggle');
+
+    if (!searchButton) {
+      searchButton = document.createElement('button');
+
+      searchButton.type = 'button';
+      searchButton.id = 'jobsSearchToggle';
+      searchButton.className = 'publish-icon jobs-header-action';
+      searchButton.innerHTML = '<i class="bi bi-search"></i>';
+      searchButton.setAttribute('aria-label', 'Search jobs');
+      searchButton.title = 'Search jobs';
+
+      if (publishButton) {
+        header.insertBefore(searchButton, publishButton);
+      } else {
+        header.appendChild(searchButton);
+      }
+    }
+
+    // My Posts icon.
+    let myPostsButton = document.getElementById('openMyJobsBtn');
+
+    if (!myPostsButton) {
+      myPostsButton = document.createElement('button');
+
+      myPostsButton.type = 'button';
+      myPostsButton.id = 'openMyJobsBtn';
+      myPostsButton.className = 'publish-icon jobs-header-action';
+      myPostsButton.innerHTML = '<i class="bi bi-pencil-square"></i>';
+      myPostsButton.setAttribute('aria-label', 'Manage my posts');
+      myPostsButton.title = 'My Posts';
+
+      if (publishButton) {
+        header.insertBefore(myPostsButton, publishButton);
+      } else {
+        header.appendChild(myPostsButton);
+      }
     }
 
     const searchWrap = jobsSearchInput.closest('.jobs-search-wrap');
+
+    if (searchWrap && !searchWrap.dataset.jobsToggleReady) {
+      searchWrap.dataset.jobsToggleReady = 'true';
+
+      searchWrap.style.opacity = '0';
+      searchWrap.style.visibility = 'hidden';
+      searchWrap.style.pointerEvents = 'none';
+
+      searchWrap.dataset.open = 'false';
+    }
 
     searchButton.addEventListener('click', () => {
       if (!searchWrap) return;
@@ -325,18 +409,1106 @@
     });
 
     jobsSearchInput.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        if (searchWrap) {
-          searchWrap.dataset.open = 'false';
-          searchWrap.style.opacity = '0';
-          searchWrap.style.visibility = 'hidden';
-          searchWrap.style.pointerEvents = 'none';
+      if (event.key !== 'Escape') return;
+
+      if (searchWrap) {
+        searchWrap.dataset.open = 'false';
+        searchWrap.style.opacity = '0';
+        searchWrap.style.visibility = 'hidden';
+        searchWrap.style.pointerEvents = 'none';
+      }
+
+      jobsSearchInput.blur();
+    });
+
+    myPostsButton.addEventListener('click', openMyJobsModal);
+  }
+
+  // ====================================================
+  // JOBS MODAL STYLES
+  // ====================================================
+
+  function injectJobsManagementStyles() {
+    if (document.getElementById('jobsManagementStyles')) return;
+
+    const style = document.createElement('style');
+
+    style.id = 'jobsManagementStyles';
+
+    style.textContent = `
+      .jobs-header {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .jobs-header .jobs-brand {
+        margin-right: auto;
+        min-width: 0;
+      }
+
+      .jobs-header-action {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 50%;
+        background: #171717;
+        color: #fff;
+        cursor: pointer;
+        transition: transform .2s ease, background .2s ease, color .2s ease;
+      }
+
+      .jobs-header-action:hover {
+        background: #ed1b35;
+        color: #fff;
+        transform: translateY(-2px);
+      }
+
+      .jobs-header-action i {
+        font-size: 18px;
+      }
+
+      .jobs-management-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 10050;
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        background: #090909;
+        color: #fff;
+      }
+
+      .jobs-management-modal.open {
+        display: flex;
+        animation: jobsManagementIn .22s ease both;
+      }
+
+      @keyframes jobsManagementIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .jobs-management-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 72px;
+        padding: 12px 18px;
+        border-bottom: 1px solid rgba(255,255,255,.09);
+        background: #0d0d0d;
+      }
+
+      .jobs-management-back {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: #202020;
+        color: #fff;
+        font-size: 19px;
+        cursor: pointer;
+      }
+
+      .jobs-management-heading {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .jobs-management-heading h2 {
+        margin: 0;
+        color: #fff;
+        font-size: 19px;
+        font-weight: 750;
+      }
+
+      .jobs-management-heading p {
+        margin: 4px 0 0;
+        color: #999;
+        font-size: 12px;
+      }
+
+      .jobs-management-body {
+        width: 100%;
+        max-width: 900px;
+        flex: 1;
+        margin: 0 auto;
+        padding: 18px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      .jobs-management-status {
+        margin: 0 0 14px;
+        color: #aaa;
+        font-size: 13px;
+      }
+
+      .jobs-management-empty,
+      .jobs-management-loading {
+        display: grid;
+        min-height: 45vh;
+        place-content: center;
+        text-align: center;
+        color: #aaa;
+      }
+
+      .jobs-management-empty i {
+        margin-bottom: 14px;
+        color: #ed1b35;
+        font-size: 42px;
+      }
+
+      .jobs-management-empty h3 {
+        margin: 0 0 8px;
+        color: #fff;
+      }
+
+      .jobs-management-empty p {
+        max-width: 340px;
+        margin: 0 auto 18px;
+        line-height: 1.6;
+      }
+
+      .jobs-management-empty button {
+        justify-self: center;
+        padding: 11px 18px;
+        border: 0;
+        border-radius: 24px;
+        background: #ed1b35;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .jobs-own-post {
+        display: grid;
+        grid-template-columns: 116px minmax(0, 1fr);
+        gap: 15px;
+        margin-bottom: 14px;
+        padding: 13px;
+        border: 1px solid rgba(255,255,255,.09);
+        border-radius: 15px;
+        background: #151515;
+      }
+
+      .jobs-own-post-media {
+        position: relative;
+        min-height: 130px;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #222;
+      }
+
+      .jobs-own-post-media video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: 130px;
+        object-fit: cover;
+      }
+
+      .jobs-own-post-media-placeholder {
+        display: grid;
+        min-height: 130px;
+        place-items: center;
+        color: #888;
+        font-size: 30px;
+      }
+
+      .jobs-own-post-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .jobs-own-post-type {
+        display: inline-flex;
+        padding: 5px 9px;
+        border-radius: 20px;
+        background: rgba(237,27,53,.13);
+        color: #ff5267;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .jobs-own-post-info h3 {
+        margin: 8px 0 5px;
+        color: #fff;
+        font-size: 16px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
+
+      .jobs-own-post-info p {
+        display: -webkit-box;
+        margin: 0 0 8px;
+        overflow: hidden;
+        color: #aaa;
+        font-size: 12px;
+        line-height: 1.5;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+
+      .jobs-own-post-date {
+        margin-top: auto;
+        color: #777;
+        font-size: 11px;
+      }
+
+      .jobs-own-post-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 11px;
+      }
+
+      .jobs-own-post-actions button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 11px;
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 20px;
+        background: #222;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      .jobs-own-post-actions button:hover {
+        border-color: #ed1b35;
+      }
+
+      .jobs-own-post-actions .jobs-own-delete {
+        color: #ff6578;
+      }
+
+      .jobs-edit-form {
+        width: 100%;
+        max-width: 680px;
+        margin: 0 auto;
+      }
+
+      .jobs-edit-intro {
+        margin: 0 0 20px;
+        color: #aaa;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .jobs-edit-field {
+        display: block;
+        margin-bottom: 16px;
+      }
+
+      .jobs-edit-field label {
+        display: block;
+        margin-bottom: 7px;
+        color: #ddd;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .jobs-edit-field input,
+      .jobs-edit-field textarea,
+      .jobs-edit-field select {
+        display: block;
+        width: 100%;
+        min-height: 46px;
+        padding: 12px 13px;
+        border: 1px solid #333;
+        border-radius: 10px;
+        outline: none;
+        background: #171717;
+        color: #fff;
+        font: inherit;
+        font-size: 14px;
+      }
+
+      .jobs-edit-field textarea {
+        min-height: 130px;
+        resize: vertical;
+      }
+
+      .jobs-edit-field input:focus,
+      .jobs-edit-field textarea:focus,
+      .jobs-edit-field select:focus {
+        border-color: #ed1b35;
+      }
+
+      .jobs-edit-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 22px;
+      }
+
+      .jobs-edit-actions button {
+        flex: 1;
+        min-height: 47px;
+        border: 0;
+        border-radius: 25px;
+        font-weight: 750;
+        cursor: pointer;
+      }
+
+      .jobs-edit-cancel {
+        background: #252525;
+        color: #fff;
+      }
+
+      .jobs-edit-save {
+        background: #ed1b35;
+        color: #fff;
+      }
+
+      .jobs-edit-save:disabled {
+        opacity: .6;
+        cursor: wait;
+      }
+
+      .jobs-edit-status {
+        min-height: 20px;
+        margin: 12px 0 0;
+        font-size: 13px;
+      }
+
+      .jobs-edit-status.error { color: #ff6879; }
+      .jobs-edit-status.success { color: #54d89b; }
+
+      @media (max-width: 600px) {
+        .jobs-header {
+          gap: 6px;
         }
 
-        jobsSearchInput.blur();
+        .jobs-header-action {
+          width: 38px;
+          height: 38px;
+        }
+
+        .jobs-header-action i {
+          font-size: 16px;
+        }
+
+        .jobs-management-header {
+          min-height: 64px;
+          padding: 10px 13px;
+        }
+
+        .jobs-management-body {
+          padding: 13px;
+        }
+
+        .jobs-own-post {
+          grid-template-columns: 88px minmax(0, 1fr);
+          gap: 10px;
+          padding: 10px;
+        }
+
+        .jobs-own-post-media,
+        .jobs-own-post-media video,
+        .jobs-own-post-media-placeholder {
+          min-height: 112px;
+        }
+
+        .jobs-own-post-info h3 {
+          font-size: 14px;
+        }
+
+        .jobs-own-post-actions button {
+          padding: 7px 9px;
+          font-size: 10px;
+        }
+      }
+
+      @media (max-width: 370px) {
+        .jobs-header {
+          gap: 4px;
+        }
+
+        .jobs-header-action {
+          width: 34px;
+          height: 34px;
+        }
+
+        .jobs-logo {
+          font-size: 17px;
+        }
+
+        .jobs-own-post {
+          grid-template-columns: 76px minmax(0, 1fr);
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  // ====================================================
+  // MY POSTS MODAL
+  // ====================================================
+
+  function createMyJobsModal() {
+    let modal = document.getElementById('myJobsModal');
+
+    if (modal) return modal;
+
+    modal = document.createElement('section');
+
+    modal.id = 'myJobsModal';
+    modal.className = 'jobs-management-modal';
+    modal.setAttribute('aria-hidden', 'true');
+
+    modal.innerHTML = `
+      <header class="jobs-management-header">
+        <button
+          type="button"
+          class="jobs-management-back"
+          id="closeMyJobsBtn"
+          aria-label="Close My Posts"
+        >
+          <i class="bi bi-arrow-left"></i>
+        </button>
+
+        <div class="jobs-management-heading">
+          <h2 id="myJobsHeading">My Posts</h2>
+          <p id="myJobsSubheading">Manage your Jobs and Talent posts</p>
+        </div>
+      </header>
+
+      <div class="jobs-management-body" id="myJobsBody">
+        <div class="jobs-management-loading">
+          Loading your posts...
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelector('#closeMyJobsBtn')
+      .addEventListener('click', closeMyJobsModal);
+
+    modal.addEventListener('click', event => {
+      if (event.target === modal) {
+        closeMyJobsModal();
       }
     });
+
+    return modal;
   }
+
+  function openMyJobsModal() {
+    if (!jobsTokenRequired()) return;
+
+    injectJobsManagementStyles();
+
+    const modal = createMyJobsModal();
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+
+    document.body.classList.add('jobs-modal-open');
+
+    loadMyJobsPosts();
+  }
+
+  function closeMyJobsModal() {
+    const modal = document.getElementById('myJobsModal');
+
+    if (!modal) return;
+
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+
+    document.body.classList.remove('jobs-modal-open');
+
+    activeEditPostId = null;
+  }
+
+  async function loadMyJobsPosts() {
+    if (myJobsLoading) return;
+
+    if (!jobsTokenRequired()) return;
+
+    const modal = createMyJobsModal();
+    const body = modal.querySelector('#myJobsBody');
+
+    myJobsLoading = true;
+
+    body.innerHTML = `
+      <div class="jobs-management-loading">
+        Loading your posts...
+      </div>
+    `;
+
+    try {
+      const response = await fetch(`${JOBS_ENDPOINT}/mine`, {
+        method: 'GET',
+        headers: jobsAuthHeaders(),
+      });
+
+      const result = await readJobsResponse(response);
+
+      myJobsPosts = Array.isArray(result)
+        ? result
+        : Array.isArray(result?.data)
+          ? result.data
+          : [];
+
+      renderMyJobsPosts();
+
+    } catch (error) {
+      console.error('My Jobs error:', error);
+
+      body.innerHTML = `
+        <div class="jobs-management-empty">
+          <i class="bi bi-wifi-off"></i>
+          <h3>Could not load your posts</h3>
+          <p>${escapeJobsHTML(error.message || 'Please try again.')}</p>
+          <button type="button" data-my-jobs-action="reload">
+            Try again
+          </button>
+        </div>
+      `;
+    } finally {
+      myJobsLoading = false;
+    }
+  }
+
+  function renderMyJobsPosts() {
+    const body = document.getElementById('myJobsBody');
+
+    if (!body) return;
+
+    const heading = document.getElementById('myJobsSubheading');
+
+    if (heading) {
+      heading.textContent =
+        `${myJobsPosts.length} ${myJobsPosts.length === 1 ? 'post' : 'posts'} · Manage your opportunities`;
+    }
+
+    if (!myJobsPosts.length) {
+      body.innerHTML = `
+        <div class="jobs-management-empty">
+          <i class="bi bi-briefcase"></i>
+          <h3>You have not published anything yet</h3>
+          <p>Your job listings and talent profiles will appear here after you publish them.</p>
+          <button type="button" data-my-jobs-action="publish">
+            <i class="bi bi-plus-lg"></i>
+            Create your first post
+          </button>
+        </div>
+      `;
+
+      return;
+    }
+
+    body.innerHTML = `
+      <p class="jobs-management-status">
+        Your posts are visible to the Vindarr Jobs community.
+      </p>
+
+      <div class="jobs-own-post-list">
+        ${myJobsPosts.map(post => {
+          const id = escapeJobsHTML(post.id);
+          const isTalent = getJobPostType(post) === 'talent';
+          const videoUrl = safeJobsUrl(post.videoUrl);
+
+          return `
+            <article class="jobs-own-post" data-my-job-id="${id}">
+              <div class="jobs-own-post-media">
+                ${
+                  videoUrl
+                    ? `
+                      <video
+                        src="${escapeJobsHTML(videoUrl)}"
+                        muted
+                        playsinline
+                        preload="metadata"
+                      ></video>
+                    `
+                    : `
+                      <div class="jobs-own-post-media-placeholder">
+                        <i class="bi bi-camera-video"></i>
+                      </div>
+                    `
+                }
+              </div>
+
+              <div class="jobs-own-post-info">
+                <span class="jobs-own-post-type">
+                  ${isTalent ? 'Talent profile' : 'Job listing'}
+                </span>
+
+                <h3>${escapeJobsHTML(post.title || 'Untitled')}</h3>
+
+                <p>${escapeJobsHTML(post.description || '')}</p>
+
+                <span class="jobs-own-post-date">
+                  Published ${escapeJobsHTML(formatJobsDate(post.createdAt))}
+                </span>
+
+                <div class="jobs-own-post-actions">
+                  <button
+                    type="button"
+                    data-my-jobs-action="edit"
+                    data-id="${id}"
+                  >
+                    <i class="bi bi-pencil"></i>
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    data-my-jobs-action="share"
+                    data-id="${id}"
+                  >
+                    <i class="bi bi-share"></i>
+                    Share
+                  </button>
+
+                  <button
+                    type="button"
+                    class="jobs-own-delete"
+                    data-my-jobs-action="delete"
+                    data-id="${id}"
+                  >
+                    <i class="bi bi-trash3"></i>
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // ====================================================
+  // EDIT POST SCREEN
+  // ====================================================
+
+  function openEditJobPost(id) {
+    const post = myJobsPosts.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!post) {
+      alert('This post could not be found.');
+      return;
+    }
+
+    activeEditPostId = String(post.id);
+
+    const heading = document.getElementById('myJobsHeading');
+    const subheading = document.getElementById('myJobsSubheading');
+    const body = document.getElementById('myJobsBody');
+
+    if (heading) heading.textContent = 'Edit Post';
+
+    if (subheading) {
+      subheading.textContent = 'Update your post information';
+    }
+
+    body.innerHTML = `
+      <form class="jobs-edit-form" id="jobsEditForm">
+        <p class="jobs-edit-intro">
+          Update the information below. Your existing video and CV document
+          will remain attached to this post.
+        </p>
+
+        <div class="jobs-edit-field">
+          <label for="editJobTitle">Title *</label>
+          <input
+            type="text"
+            id="editJobTitle"
+            maxlength="150"
+            required
+            value="${escapeJobsHTML(post.title || '')}"
+          >
+        </div>
+
+        <div class="jobs-edit-field">
+          <label for="editJobDescription">Description *</label>
+          <textarea
+            id="editJobDescription"
+            maxlength="5000"
+            required
+          >${escapeJobsHTML(post.description || '')}</textarea>
+        </div>
+
+        <div class="jobs-edit-field">
+          <label for="editJobOrganization">Company / Professional Name</label>
+          <input
+            type="text"
+            id="editJobOrganization"
+            value="${escapeJobsHTML(post.organization || '')}"
+          >
+        </div>
+
+        <div class="jobs-edit-field">
+          <label for="editJobLocation">Location</label>
+          <input
+            type="text"
+            id="editJobLocation"
+            value="${escapeJobsHTML(post.location || '')}"
+          >
+        </div>
+
+        <div class="jobs-edit-field">
+          <label for="editJobEmail">Contact Email *</label>
+          <input
+            type="email"
+            id="editJobEmail"
+            required
+            value="${escapeJobsHTML(post.email || '')}"
+          >
+        </div>
+
+        ${
+          getJobPostType(post) === 'job'
+            ? `
+              <div class="jobs-edit-field">
+                <label for="editJobSalary">Salary / Compensation</label>
+                <input
+                  type="text"
+                  id="editJobSalary"
+                  value="${escapeJobsHTML(post.salary || '')}"
+                >
+              </div>
+
+              <div class="jobs-edit-field">
+                <label for="editJobEmploymentType">Employment Type</label>
+                <select id="editJobEmploymentType">
+                  <option value="">Select type</option>
+                  ${[
+                    'Full-time',
+                    'Part-time',
+                    'Contract',
+                    'Internship',
+                    'Remote',
+                    'Hybrid',
+                    'Freelance',
+                  ].map(type => `
+                    <option
+                      value="${escapeJobsHTML(type)}"
+                      ${post.employmentType === type ? 'selected' : ''}
+                    >
+                      ${escapeJobsHTML(type)}
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+            `
+            : ''
+        }
+
+        <div class="jobs-edit-field">
+          <label for="editJobSkills">Skills</label>
+          <input
+            type="text"
+            id="editJobSkills"
+            value="${escapeJobsHTML(
+              Array.isArray(post.skills)
+                ? post.skills.join(', ')
+                : post.skills || ''
+            )}"
+          >
+        </div>
+
+        <p class="jobs-edit-status" id="jobsEditStatus" role="status"></p>
+
+        <div class="jobs-edit-actions">
+          <button
+            type="button"
+            class="jobs-edit-cancel"
+            data-my-jobs-action="back"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="jobs-edit-save"
+            id="saveJobsEditBtn"
+          >
+            Save Changes
+          </button>
+        </div>
+      </form>
+    `;
+
+    body.querySelector('#jobsEditForm')
+      .addEventListener('submit', saveEditedJobPost);
+  }
+
+  async function saveEditedJobPost(event) {
+    event.preventDefault();
+
+    if (!jobsTokenRequired()) return;
+
+    const postId = activeEditPostId;
+
+    if (!postId) return;
+
+    const saveButton = document.getElementById('saveJobsEditBtn');
+    const status = document.getElementById('jobsEditStatus');
+
+    if (!saveButton || saveButton.disabled) return;
+
+    const title = document.getElementById('editJobTitle')?.value.trim();
+    const description = document.getElementById('editJobDescription')?.value.trim();
+    const email = document.getElementById('editJobEmail')?.value.trim();
+
+    if (!title || !description || !email) {
+      status.textContent = 'Please complete the required fields.';
+      status.className = 'jobs-edit-status error';
+      return;
+    }
+
+    const payload = {
+      title,
+      description,
+      email,
+      organization: document.getElementById('editJobOrganization')?.value.trim() || '',
+      location: document.getElementById('editJobLocation')?.value.trim() || '',
+      skills: document.getElementById('editJobSkills')?.value.trim() || '',
+    };
+
+    const originalText = saveButton.textContent;
+
+    saveButton.disabled = true;
+    saveButton.textContent = 'Saving...';
+
+    status.textContent = '';
+    status.className = 'jobs-edit-status';
+
+    const currentPost = myJobsPosts.find(
+      post => String(post.id) === String(postId)
+    );
+
+    if (currentPost && getJobPostType(currentPost) === 'job') {
+      payload.salary =
+        document.getElementById('editJobSalary')?.value.trim() || '';
+
+      payload.employmentType =
+        document.getElementById('editJobEmploymentType')?.value || '';
+    }
+
+    try {
+      const response = await fetch(
+        `${JOBS_ENDPOINT}/${encodeURIComponent(postId)}`,
+        {
+          method: 'PATCH',
+          headers: jobsAuthHeaders({
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const updatedPost = await readJobsResponse(response);
+
+      const index = myJobsPosts.findIndex(
+        post => String(post.id) === String(postId)
+      );
+
+      if (index !== -1) {
+        myJobsPosts[index] = {
+          ...myJobsPosts[index],
+          ...updatedPost,
+        };
+      }
+
+      const feedIndex = jobsCurrentPosts.findIndex(
+        post => String(post.id) === String(postId)
+      );
+
+      if (feedIndex !== -1) {
+        jobsCurrentPosts[feedIndex] = {
+          ...jobsCurrentPosts[feedIndex],
+          ...updatedPost,
+        };
+      }
+
+      status.textContent = 'Your post has been updated.';
+      status.className = 'jobs-edit-status success';
+
+      // Return to the user's post list after a successful save.
+      window.setTimeout(() => {
+        activeEditPostId = null;
+        renderMyJobsPosts();
+
+        const heading = document.getElementById('myJobsHeading');
+        const subheading = document.getElementById('myJobsSubheading');
+
+        if (heading) heading.textContent = 'My Posts';
+
+        if (subheading) {
+          subheading.textContent =
+            `${myJobsPosts.length} ${myJobsPosts.length === 1 ? 'post' : 'posts'} · Manage your opportunities`;
+        }
+
+        // Refresh the feed so the updated details appear there too.
+        loadJobs(true);
+      }, 450);
+
+    } catch (error) {
+      console.error('Update job error:', error);
+
+      status.textContent =
+        error.message || 'Could not update this post.';
+
+      status.className = 'jobs-edit-status error';
+
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = originalText;
+    }
+  }
+
+  // ====================================================
+  // DELETE POST
+  // ====================================================
+
+  async function deleteMyJobPost(id) {
+    if (!jobsTokenRequired()) return;
+
+    const post = myJobsPosts.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!post) return;
+
+    const confirmed = window.confirm(
+      `Delete "${post.title || 'this post'}"? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(
+        `${JOBS_ENDPOINT}/${encodeURIComponent(id)}`,
+        {
+          method: 'DELETE',
+          headers: jobsAuthHeaders(),
+        }
+      );
+
+      await readJobsResponse(response);
+
+      myJobsPosts = myJobsPosts.filter(
+        item => String(item.id) !== String(id)
+      );
+
+      jobsCurrentPosts = jobsCurrentPosts.filter(
+        item => String(item.id) !== String(id)
+      );
+
+      document
+        .querySelector(`.job-feed-card[data-job-id="${CSS.escape(String(id))}"]`)
+        ?.remove();
+
+      renderMyJobsPosts();
+
+      const heading = document.getElementById('myJobsSubheading');
+
+      if (heading) {
+        heading.textContent =
+          `${myJobsPosts.length} ${myJobsPosts.length === 1 ? 'post' : 'posts'} · Manage your opportunities`;
+      }
+
+      setJobsMessage('Your post was deleted.', 'success');
+
+      window.setTimeout(clearJobsMessage, 2500);
+
+      if (!jobsCurrentPosts.length) {
+        loadJobs(true);
+      }
+
+    } catch (error) {
+      console.error('Delete job error:', error);
+
+      alert(error.message || 'Could not delete this post.');
+    }
+  }
+
+  // ====================================================
+  // MY POSTS ACTION EVENTS
+  // ====================================================
+
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-my-jobs-action]');
+
+    if (!button) return;
+
+    const action = button.dataset.myJobsAction;
+    const id = button.dataset.id;
+
+    if (action === 'reload') {
+      loadMyJobsPosts();
+      return;
+    }
+
+    if (action === 'publish') {
+      closeMyJobsModal();
+      openJobsPublishModal();
+      return;
+    }
+
+    if (action === 'back') {
+      activeEditPostId = null;
+
+      const heading = document.getElementById('myJobsHeading');
+      const subheading = document.getElementById('myJobsSubheading');
+
+      if (heading) heading.textContent = 'My Posts';
+
+      if (subheading) {
+        subheading.textContent =
+          `${myJobsPosts.length} ${myJobsPosts.length === 1 ? 'post' : 'posts'} · Manage your opportunities`;
+      }
+
+      renderMyJobsPosts();
+      return;
+    }
+
+    if (action === 'edit') {
+      openEditJobPost(id);
+      return;
+    }
+
+    if (action === 'delete') {
+      await deleteMyJobPost(id);
+      return;
+    }
+
+    if (action === 'share') {
+      const post = myJobsPosts.find(
+        item => String(item.id) === String(id)
+      );
+
+      if (post) {
+        await shareJobPost(post);
+      }
+    }
+  });
 
   // ====================================================
   // LOAD JOBS
@@ -395,23 +1567,20 @@
       let requestUrl;
 
       if (jobsSearchQuery) {
-        /*
-          Backend search returns a plain array.
-          It does not use the paginated response format.
-        */
-
         const params = new URLSearchParams({
           q: jobsSearchQuery,
-          type: jobsCurrentType
+          type: jobsCurrentType,
         });
 
         requestUrl =
           `${JOBS_ENDPOINT}/search?${params.toString()}`;
+
       } else {
         const params = new URLSearchParams({
           page: String(jobsPage),
           limit: String(JOBS_PAGE_SIZE),
-          type: jobsCurrentType
+          type: jobsCurrentType,
+          session: jobsSessionId,
         });
 
         requestUrl =
@@ -421,7 +1590,7 @@
       const response = await fetch(requestUrl, {
         method: 'GET',
         headers: jobsAuthHeaders(),
-        signal: controller.signal
+        signal: controller.signal,
       });
 
       const result = await readJobsResponse(response);
@@ -475,7 +1644,7 @@
       if (jobsPage === 1) {
         showJobsEmptyState(
           'Could not load Jobs',
-          'Please check your connection and try again.',
+          error.message || 'Please check your connection and try again.',
           'bi-wifi-off'
         );
 
@@ -523,48 +1692,22 @@
       const type = getJobPostType(post);
       const isTalent = type === 'talent';
 
-      const title = escapeJobsHTML(
-        post.title || 'Untitled'
-      );
-
-      const description = escapeJobsHTML(
-        post.description || ''
-      );
-
-      const organization = escapeJobsHTML(
-        post.organization || ''
-      );
-
-      const location = escapeJobsHTML(
-        post.location || ''
-      );
-
-      const salary = escapeJobsHTML(
-        post.salary || ''
-      );
-
-      const employmentType = escapeJobsHTML(
-        post.employmentType || ''
-      );
-
-      const username = escapeJobsHTML(
-        getJobAuthor(post)
-      );
-
-      const avatar = escapeJobsHTML(
-        getJobAvatar(post)
-      );
-
-      const videoUrl = escapeJobsHTML(
-        safeJobsUrl(post.videoUrl)
-      );
+      const title = escapeJobsHTML(post.title || 'Untitled');
+      const description = escapeJobsHTML(post.description || '');
+      const organization = escapeJobsHTML(post.organization || '');
+      const location = escapeJobsHTML(post.location || '');
+      const salary = escapeJobsHTML(post.salary || '');
+      const employmentType = escapeJobsHTML(post.employmentType || '');
+      const username = escapeJobsHTML(getJobAuthor(post));
+      const avatar = escapeJobsHTML(getJobAvatar(post));
+      const videoUrl = escapeJobsHTML(safeJobsUrl(post.videoUrl));
 
       const saved = isJobSaved(id);
 
       const metaParts = [
         location,
         employmentType,
-        salary
+        salary,
       ].filter(Boolean);
 
       const tags = getJobSkills(post)
@@ -609,10 +1752,7 @@
 
           <div class="job-video-shade"></div>
 
-          <!-- TOP CONTROLS -->
-
           <div class="job-card-top">
-
             <span class="job-type-pill ${
               isTalent ? 'talent-pill' : 'hiring-pill'
             }">
@@ -621,7 +1761,6 @@
                   ? 'bi-person-workspace'
                   : 'bi-briefcase-fill'
               }"></i>
-
               ${getJobLabel(post)}
             </span>
 
@@ -634,13 +1773,9 @@
             >
               <i class="bi bi-volume-mute-fill"></i>
             </button>
-
           </div>
 
-          <!-- RIGHT ACTION RAIL -->
-
           <div class="job-action-rail">
-
             <div class="job-action">
               <button
                 type="button"
@@ -650,19 +1785,15 @@
               >
                 <i class="bi bi-share-fill"></i>
               </button>
-
               <span>Share</span>
             </div>
 
             <div class="job-action">
-
               <button
                 type="button"
                 data-action="save"
                 class="${saved ? 'saved' : ''}"
-                aria-label="${
-                  saved ? 'Remove saved post' : 'Save post'
-                }"
+                aria-label="${saved ? 'Remove saved post' : 'Save post'}"
                 title="${saved ? 'Saved' : 'Save'}"
               >
                 <i class="bi ${
@@ -671,13 +1802,10 @@
                     : 'bi-bookmark-fill'
                 }"></i>
               </button>
-
               <span>${saved ? 'Saved' : 'Save'}</span>
-
             </div>
 
             <div class="job-action">
-
               ${
                 isTalent
                   ? `
@@ -689,7 +1817,6 @@
                     >
                       <i class="bi bi-envelope-fill"></i>
                     </button>
-
                     <span>Connect</span>
                   `
                   : `
@@ -701,21 +1828,14 @@
                     >
                       <i class="bi bi-briefcase-fill"></i>
                     </button>
-
                     <span>Apply</span>
                   `
               }
-
             </div>
-
           </div>
 
-          <!-- BOTTOM CONTENT -->
-
           <div class="job-card-content">
-
             <div class="job-author-row">
-
               <img
                 src="${avatar}"
                 alt="${username}"
@@ -724,40 +1844,27 @@
               >
 
               <div class="job-author-info">
-
                 <strong>${username}</strong>
-
                 <small>${authorDescription}</small>
-
               </div>
-
             </div>
 
             <div class="job-description-block">
-
               <h2>${title}</h2>
 
               ${
                 organization
-                  ? `
-                    <p class="job-organization">
-                      ${organization}
-                    </p>
-                  `
+                  ? `<p class="job-organization">${organization}</p>`
                   : ''
               }
 
-              <p class="job-description-text">
-                ${description}
-              </p>
+              <p class="job-description-text">${description}</p>
 
               ${
                 metaParts.length
                   ? `
                     <div class="job-meta-line">
-                      ${metaParts.map(item => `
-                        <span>${item}</span>
-                      `).join('<b>·</b>')}
+                      ${metaParts.map(item => `<span>${item}</span>`).join('<b>·</b>')}
                     </div>
                   `
                   : ''
@@ -765,11 +1872,7 @@
 
               ${
                 tags
-                  ? `
-                    <div class="job-skills-tags">
-                      ${tags}
-                    </div>
-                  `
+                  ? `<div class="job-skills-tags">${tags}</div>`
                   : ''
               }
 
@@ -781,39 +1884,26 @@
                 More details
                 <i class="bi bi-arrow-up-right"></i>
               </button>
-
             </div>
 
-            <!-- PRIMARY ACTION -->
-
             <div class="job-primary-cta">
-
               ${
                 isTalent
                   ? `
-                    <button
-                      type="button"
-                      data-action="cv"
-                    >
+                    <button type="button" data-action="cv">
                       <i class="bi bi-file-earmark-pdf-fill"></i>
                       View CV Document
                     </button>
                   `
                   : `
-                    <button
-                      type="button"
-                      data-action="apply"
-                    >
+                    <button type="button" data-action="apply">
                       <i class="bi bi-send-fill"></i>
                       Apply in 1 Tap
                     </button>
                   `
               }
-
             </div>
-
           </div>
-
         </article>
       `;
     }).join('');
@@ -880,15 +1970,10 @@
       });
     }, {
       root: jobsFeed,
-      threshold: [0, 0.3, 0.65, 1]
+      threshold: [0, 0.3, 0.65, 1],
     });
 
     videos.forEach(video => {
-      /*
-        Keep autoplay muted initially.
-        The user can unmute using the sound button.
-      */
-
       if (video.dataset.soundEnabled !== 'true') {
         video.muted = true;
       }
@@ -904,9 +1989,7 @@
 
     video.muted = !video.muted;
 
-    video.dataset.soundEnabled = video.muted
-      ? 'false'
-      : 'true';
+    video.dataset.soundEnabled = video.muted ? 'false' : 'true';
 
     if (!video.paused) {
       video.play().catch(() => {});
@@ -921,9 +2004,7 @@
       video.muted ? 'Unmute video' : 'Mute video'
     );
 
-    button.title = video.muted
-      ? 'Unmute video'
-      : 'Mute video';
+    button.title = video.muted ? 'Unmute video' : 'Mute video';
   }
 
   // ====================================================
@@ -940,10 +2021,7 @@
       ? saved.filter(item => item !== postId)
       : [...saved, postId];
 
-    localStorage.setItem(
-      SAVED_JOBS_KEY,
-      JSON.stringify(saved)
-    );
+    localStorage.setItem(SAVED_JOBS_KEY, JSON.stringify(saved));
 
     const isNowSaved = !alreadySaved;
 
@@ -981,7 +2059,7 @@
       title: post.title || 'Vindarr Jobs',
       text: post.description ||
         'Discover this opportunity on Vindarr Jobs.',
-      url: url.href
+      url: url.href,
     };
 
     try {
@@ -1056,11 +2134,7 @@ Regards,`;
       return;
     }
 
-    window.open(
-      cvUrl,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    window.open(cvUrl, '_blank', 'noopener,noreferrer');
   }
 
   // ====================================================
@@ -1076,32 +2150,23 @@ Regards,`;
     activeJobDetailPost = post;
 
     const isTalent = getJobPostType(post) === 'talent';
-
     const skills = getJobSkills(post).join(', ');
 
     content.innerHTML = `
       <div class="job-detail-body">
-
         <span class="job-detail-type">
           ${isTalent ? 'Talent profile' : 'Job opportunity'}
         </span>
 
-        <h2>
-          ${escapeJobsHTML(post.title || '')}
-        </h2>
+        <h2>${escapeJobsHTML(post.title || '')}</h2>
 
         ${
           post.organization
-            ? `
-              <p class="job-detail-company">
-                ${escapeJobsHTML(post.organization)}
-              </p>
-            `
+            ? `<p class="job-detail-company">${escapeJobsHTML(post.organization)}</p>`
             : ''
         }
 
         <div class="job-detail-author">
-
           <img
             src="${escapeJobsHTML(getJobAvatar(post))}"
             alt=""
@@ -1109,52 +2174,29 @@ Regards,`;
           >
 
           <div>
-            <strong>
-              ${escapeJobsHTML(getJobAuthor(post))}
-            </strong>
-
-            <small>
-              ${escapeJobsHTML(formatJobsDate(post.createdAt))}
-            </small>
+            <strong>${escapeJobsHTML(getJobAuthor(post))}</strong>
+            <small>${escapeJobsHTML(formatJobsDate(post.createdAt))}</small>
           </div>
-
         </div>
 
         <div class="job-detail-meta">
-
           ${
             post.location
-              ? `
-                <span>
-                  <i class="bi bi-geo-alt"></i>
-                  ${escapeJobsHTML(post.location)}
-                </span>
-              `
+              ? `<span><i class="bi bi-geo-alt"></i>${escapeJobsHTML(post.location)}</span>`
               : ''
           }
 
           ${
             post.employmentType
-              ? `
-                <span>
-                  <i class="bi bi-clock"></i>
-                  ${escapeJobsHTML(post.employmentType)}
-                </span>
-              `
+              ? `<span><i class="bi bi-clock"></i>${escapeJobsHTML(post.employmentType)}</span>`
               : ''
           }
 
           ${
             post.salary
-              ? `
-                <span>
-                  <i class="bi bi-cash"></i>
-                  ${escapeJobsHTML(post.salary)}
-                </span>
-              `
+              ? `<span><i class="bi bi-cash"></i>${escapeJobsHTML(post.salary)}</span>`
               : ''
           }
-
         </div>
 
         <h3>Description</h3>
@@ -1165,30 +2207,20 @@ Regards,`;
 
         ${
           skills
-            ? `
-              <h3>Skills</h3>
-              <p>${escapeJobsHTML(skills)}</p>
-            `
+            ? `<h3>Skills</h3><p>${escapeJobsHTML(skills)}</p>`
             : ''
         }
 
         <div class="job-detail-buttons">
-
           ${
             isTalent
               ? `
-                <button
-                  type="button"
-                  data-detail-action="cv"
-                >
+                <button type="button" data-detail-action="cv">
                   <i class="bi bi-file-earmark-pdf"></i>
                   View CV
                 </button>
 
-                <button
-                  type="button"
-                  data-detail-action="connect"
-                >
+                <button type="button" data-detail-action="connect">
                   <i class="bi bi-envelope"></i>
                   Connect
                 </button>
@@ -1204,9 +2236,7 @@ Regards,`;
                 </button>
               `
           }
-
         </div>
-
       </div>
     `;
 
@@ -1399,7 +2429,7 @@ Regards,`;
       }
     }, {
       root: jobsFeed,
-      rootMargin: '700px'
+      rootMargin: '700px',
     });
 
     jobsObserver.observe(jobsLoadTrigger);
@@ -1415,7 +2445,6 @@ Regards,`;
     if (!publishModal) return;
 
     publishModal.classList.add('open');
-
     publishModal.setAttribute('aria-hidden', 'false');
 
     document.body.classList.add('jobs-modal-open');
@@ -1423,7 +2452,6 @@ Regards,`;
 
   function closeJobsPublishModal() {
     publishModal?.classList.remove('open');
-
     publishModal?.setAttribute('aria-hidden', 'true');
 
     document.body.classList.remove('jobs-modal-open');
@@ -1440,9 +2468,7 @@ Regards,`;
   // ====================================================
 
   function selectPublishType(type) {
-    selectedPublishType = type === 'talent'
-      ? 'talent'
-      : 'job';
+    selectedPublishType = type === 'talent' ? 'talent' : 'job';
 
     const postTypeInput = document.getElementById('publishPostType');
 
@@ -1471,7 +2497,6 @@ Regards,`;
     }
 
     salaryField?.classList.toggle('hidden', isTalent);
-
     employmentField?.classList.toggle('hidden', isTalent);
 
     const organizationLabel =
@@ -1533,16 +2558,12 @@ Regards,`;
 
     if (jobVideoPreview) {
       jobVideoPreview.pause();
-
       jobVideoPreview.removeAttribute('src');
-
       jobVideoPreview.load();
-
       jobVideoPreview.classList.add('hidden');
     }
 
     videoPreviewContainer?.classList.add('hidden');
-
     removeVideoBtn?.classList.add('hidden');
   }
 
@@ -1556,14 +2577,12 @@ Regards,`;
 
     if (!file.type.startsWith('video/')) {
       alert('Please select a valid video file.');
-
       clearJobVideoPreview(true);
       return;
     }
 
     if (file.size > MAX_VIDEO_SIZE) {
       alert('Video must not exceed 100 MB.');
-
       clearJobVideoPreview(true);
       return;
     }
@@ -1574,18 +2593,14 @@ Regards,`;
 
     if (jobVideoPreview) {
       jobVideoPreview.src = jobVideoPreviewUrl;
-
       jobVideoPreview.controls = true;
       jobVideoPreview.playsInline = true;
       jobVideoPreview.preload = 'metadata';
-
       jobVideoPreview.classList.remove('hidden');
-
       jobVideoPreview.load();
     }
 
     videoPreviewContainer?.classList.remove('hidden');
-
     removeVideoBtn?.classList.remove('hidden');
   });
 
@@ -1634,14 +2649,12 @@ Regards,`;
 
     if (!isPdf) {
       alert('Your CV must be a PDF document.');
-
       clearTalentCvPreview(true);
       return;
     }
 
     if (file.size > MAX_CV_SIZE) {
       alert('CV must not exceed 10 MB.');
-
       clearTalentCvPreview(true);
       return;
     }
@@ -1684,29 +2697,17 @@ Regards,`;
 
   function validatePublishForm(videoFile, cvFile) {
     if (!videoFile) {
-      setPublishStatus(
-        'Please upload a video.',
-        'publish-error'
-      );
-
+      setPublishStatus('Please upload a video.', 'publish-error');
       return false;
     }
 
     if (!videoFile.type.startsWith('video/')) {
-      setPublishStatus(
-        'Please select a valid video file.',
-        'publish-error'
-      );
-
+      setPublishStatus('Please select a valid video file.', 'publish-error');
       return false;
     }
 
     if (videoFile.size > MAX_VIDEO_SIZE) {
-      setPublishStatus(
-        'Video must not exceed 100 MB.',
-        'publish-error'
-      );
-
+      setPublishStatus('Video must not exceed 100 MB.', 'publish-error');
       return false;
     }
 
@@ -1734,11 +2735,7 @@ Regards,`;
       }
 
       if (cvFile.size > MAX_CV_SIZE) {
-        setPublishStatus(
-          'CV must not exceed 10 MB.',
-          'publish-error'
-        );
-
+        setPublishStatus('CV must not exceed 10 MB.', 'publish-error');
         return false;
       }
     }
@@ -1878,24 +2875,19 @@ Regards,`;
       const response = await fetch(JOBS_ENDPOINT, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${jobsToken()}`
+          Authorization: `Bearer ${jobsToken()}`,
         },
-        body: formData
+        body: formData,
       });
 
       await readJobsResponse(response);
 
-      setPublishStatus(
-        'Published successfully!',
-        'publish-success'
-      );
+      setPublishStatus('Published successfully!', 'publish-success');
 
       resetJobsPublishForm();
 
       window.setTimeout(() => {
         closeJobsPublishModal();
-
-        // Newly published posts should be visible in All.
 
         jobsCurrentType = 'all';
 
@@ -1914,6 +2906,7 @@ Regards,`;
 
         clearJobsSearch?.classList.remove('visible');
 
+        // The backend clears its cached ordering after a new post.
         loadJobs(true);
 
       }, 800);
@@ -1968,6 +2961,12 @@ Regards,`;
     if (publishModal?.classList.contains('open')) {
       closeJobsPublishModal();
     }
+
+    const myJobsModal = document.getElementById('myJobsModal');
+
+    if (myJobsModal?.classList.contains('open')) {
+      closeMyJobsModal();
+    }
   });
 
   // ====================================================
@@ -1976,7 +2975,6 @@ Regards,`;
 
   async function openJobFromUrl() {
     const params = new URLSearchParams(window.location.search);
-
     const jobId = params.get('job');
 
     if (!jobId) return;
@@ -1986,7 +2984,7 @@ Regards,`;
         `${JOBS_ENDPOINT}/${encodeURIComponent(jobId)}`,
         {
           method: 'GET',
-          headers: jobsAuthHeaders()
+          headers: jobsAuthHeaders(),
         }
       );
 
@@ -2021,7 +3019,9 @@ Regards,`;
       return;
     }
 
-    setupJobsSearchToggle();
+    removeJobsProgressIndicator();
+    injectJobsManagementStyles();
+    setupJobsHeaderActions();
 
     setupJobsInfiniteScroll();
 
@@ -2044,21 +3044,18 @@ Regards,`;
 
   // ====================================================
   // PUBLIC FUNCTIONS
-  // Keep these available for existing page integrations.
+  // Keep available for existing page integrations.
   // ====================================================
 
   window.loadJobs = loadJobs;
-
   window.openJobsPublishModal = openJobsPublishModal;
-
   window.closeJobsPublishModal = closeJobsPublishModal;
-
   window.viewTalentCV = viewTalentCV;
-
   window.contactJobPoster = contactJobPoster;
-
   window.openJobDetails = openJobDetails;
-
   window.closeJobDetails = closeJobDetails;
+  window.openMyJobsModal = openMyJobsModal;
+  window.closeMyJobsModal = closeMyJobsModal;
+  window.loadMyJobsPosts = loadMyJobsPosts;
 
 })();
