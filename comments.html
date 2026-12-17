@@ -1,34 +1,41 @@
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
   <meta charset="UTF-8">
 
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0">
+    content="width=device-width, initial-scale=1.0"
+  >
 
-    <link
+  <meta
+    name="theme-color"
+    content="#090909"
+  >
+
+  <link
     rel="icon"
     href="./VLOGO.jpg"
     type="image/jpg"
   >
 
-  <title>Comments · Vindarr</title>
+  <title>Comments | Vindarr</title>
 
   <link
     rel="stylesheet"
-    href="css/global.css">
+    href="css/global.css"
+  >
 
   <link
     rel="stylesheet"
-    href="css/comments.css">
+    href="css/comments.css"
+  >
 
   <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+  >
 </head>
 
 <body>
@@ -41,61 +48,80 @@
 
       <button
         class="back-btn"
-        onclick="history.back()">
-
+        type="button"
+        onclick="history.back()"
+        aria-label="Go back"
+      >
         <i class="bi bi-arrow-left"></i>
-
       </button>
 
-      <div class="comments-title">
+      <div class="comments-heading">
 
-        <strong>Comments</strong>
+        <div class="comments-title">
+          Comments
+        </div>
 
-        <span id="commentCount">
-          0
-        </span>
+        <div class="comments-subtitle">
+          Join the conversation
+        </div>
 
       </div>
 
-      <div class="header-spacer"></div>
+      <div class="comment-count-pill">
+        <i class="bi bi-chat-left-text"></i>
+        <span id="commentCount">0</span>
+      </div>
 
     </header>
 
 
-    <!-- COMMENTS -->
+    <!-- COMMENT LIST -->
 
     <main
       id="commentsList"
-      class="comments-list">
+      class="comments-list"
+      aria-live="polite"
+    >
 
       <div class="comments-loading">
-
-        Loading comments...
-
+        <div class="loading-spinner"></div>
+        <p>Loading conversation...</p>
       </div>
 
     </main>
 
 
-    <!-- COMMENT INPUT -->
+    <!-- COMMENT COMPOSER -->
 
     <footer class="comment-composer">
 
-      <div class="composer-inner">
+      <div class="composer-container">
 
-        <input
-          id="commentInput"
-          type="text"
-          placeholder="Add a comment..."
-          autocomplete="off">
+        <div class="composer-inner">
 
-        <button
-          id="sendCommentBtn"
-          onclick="submitComment()">
+          <textarea
+            id="commentInput"
+            rows="1"
+            maxlength="5000"
+            placeholder="Add a comment..."
+            autocomplete="off"
+            aria-label="Write a comment"
+          ></textarea>
 
-          <i class="bi bi-send-fill"></i>
+          <button
+            id="sendCommentBtn"
+            type="button"
+            aria-label="Send comment"
+            disabled
+          >
+            <i class="bi bi-arrow-up"></i>
+          </button>
 
-        </button>
+        </div>
+
+        <div class="composer-hint">
+          Be respectful. Keep the conversation meaningful.
+        </div>
 
       </div>
 
@@ -105,13 +131,9 @@
 
 
   <script src="js/config.js"></script>
-
   <script src="js/utils.js"></script>
-
   <script src="js/auth.js"></script>
-
   <script src="js/comments.js"></script>
 
 </body>
-
 </html>
