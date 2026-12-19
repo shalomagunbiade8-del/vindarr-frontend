@@ -1,4 +1,3 @@
-
 /* =========================================================
    VINDARR GENERAL FEED
    Immersive video and content discovery
@@ -703,16 +702,18 @@ function renderVideos(
 
 
 /* =========================================================
-   DESCRIPTION / READ MORE
+   DESCRIPTION — TAP TO READ MORE
+   Keeps the existing feed design and expands inline.
 ========================================================= */
 
 function renderCaption(text, id) {
-  const caption = String(text || "").trim();
+  const caption = String(text || '').trim();
 
-  if (!caption) return "";
+  if (!caption) return '';
 
   const limit = 110;
 
+  // Short descriptions display normally.
   if (caption.length <= limit) {
     return `
       <div class="description-text">
@@ -727,6 +728,12 @@ function renderCaption(text, id) {
     <div
       class="description-text collapsed"
       id="description-${id}"
+      role="button"
+      tabindex="0"
+      aria-expanded="false"
+      aria-label="Read full description"
+      onclick="toggleDescription('${id}', event)"
+      onkeydown="if(event.key === 'Enter' || event.key === ' '){toggleDescription('${id}', event)}"
     >
       <span class="description-short">
         ${escapeHtml(shortText)}…
@@ -738,17 +745,16 @@ function renderCaption(text, id) {
         style="display:none"
       >${escapeHtml(caption)}</span>
 
-      <button
-        type="button"
+      <span
         class="read-more"
         id="read-more-${id}"
-        onclick="toggleDescription('${id}', event)"
       >
         Read more
-      </button>
+      </span>
     </div>
   `;
 }
+
 
 function toggleDescription(id, event) {
   if (event) {
@@ -760,40 +766,47 @@ function toggleDescription(id, event) {
     `description-${id}`
   );
 
-  const shortText = element?.querySelector(
-    ".description-short"
+  if (!element) return;
+
+  const shortText = element.querySelector(
+    '.description-short'
   );
 
-  const fullText = document.getElementById(
-    `description-full-${id}`
+  const fullText = element.querySelector(
+    '.description-full'
   );
 
-  const button = document.getElementById(
-    `read-more-${id}`
+  const button = element.querySelector(
+    '.read-more'
   );
 
-  if (!element || !shortText || !fullText || !button) {
-    return;
-  }
+  if (!shortText || !fullText || !button) return;
 
-  const expanded = element.classList.contains("expanded");
+  const expanded = element.classList.contains('expanded');
 
   if (expanded) {
-    element.classList.remove("expanded");
-    element.classList.add("collapsed");
+    element.classList.remove('expanded');
+    element.classList.add('collapsed');
 
-    shortText.style.display = "";
-    fullText.style.display = "none";
+    shortText.style.display = '';
+    fullText.style.display = 'none';
 
-    button.textContent = "Read more";
+    button.textContent = 'Read more';
+
+    element.setAttribute('aria-expanded', 'false');
+    element.setAttribute('aria-label', 'Read full description');
+
   } else {
-    element.classList.remove("collapsed");
-    element.classList.add("expanded");
+    element.classList.remove('collapsed');
+    element.classList.add('expanded');
 
-    shortText.style.display = "none";
-    fullText.style.display = "inline";
+    shortText.style.display = 'none';
+    fullText.style.display = 'inline';
 
-    button.textContent = "Show less";
+    button.textContent = 'Show less';
+
+    element.setAttribute('aria-expanded', 'true');
+    element.setAttribute('aria-label', 'Collapse description');
   }
 }
 
