@@ -1,4 +1,3 @@
-
 // ======================================================
 // VINDARR JOBS
 // Full-screen video-first Jobs and Talent marketplace
@@ -159,6 +158,27 @@
     }
 
     return '';
+  }
+
+  // Job websites must be absolute HTTP(S) URLs. A bare domain is
+  // normalized to HTTPS; javascript:, data:, and other schemes are rejected.
+  function normalizeJobWebsite(value) {
+    let raw = String(value || '').trim();
+    if (!raw) return '';
+
+    if (!/^https?:\/\//i.test(raw)) {
+      raw = `https://${raw}`;
+    }
+
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return '';
+      }
+      return parsed.href;
+    } catch (_) {
+      return '';
+    }
   }
 
   function jobsTokenRequired() {
@@ -331,97 +351,120 @@
 
   function setupJobsHeaderActions() {
     const header = document.querySelector('.jobs-header');
-
-    if (!header || !jobsSearchInput) return;
-
+    const app = document.querySelector('.jobs-app');
     const publishButton = document.getElementById('openPublishBtn');
+    const searchWrap = jobsSearchInput?.closest('.jobs-search-wrap');
 
-    // Search icon.
+    // Create the bottom navigation when the HTML has not supplied one.
+    let bottomNav = document.getElementById('jobsBottomNav');
+    if (!bottomNav) {
+      bottomNav = document.createElement('nav');
+      bottomNav.id = 'jobsBottomNav';
+      bottomNav.className = 'jobs-bottom-nav';
+      bottomNav.setAttribute('aria-label', 'Jobs actions');
+      (app || document.body).appendChild(bottomNav);
+    }
+
+    // Build or reuse the three action buttons. Existing buttons are moved,
+    // not cloned, so their IDs and event handlers remain unique.
     let searchButton = document.getElementById('jobsSearchToggle');
-
     if (!searchButton) {
       searchButton = document.createElement('button');
-
       searchButton.type = 'button';
       searchButton.id = 'jobsSearchToggle';
-      searchButton.className = 'publish-icon jobs-header-action';
-      searchButton.innerHTML = '<i class="bi bi-search"></i>';
+      searchButton.className = 'jobs-bottom-nav-action';
+      searchButton.innerHTML = '<i class="bi bi-search"></i><span>Search</span>';
       searchButton.setAttribute('aria-label', 'Search jobs');
-      searchButton.title = 'Search jobs';
-
-      if (publishButton) {
-        header.insertBefore(searchButton, publishButton);
-      } else {
-        header.appendChild(searchButton);
-      }
+      searchButton.title = 'Search';
     }
 
-    // My Posts icon.
     let myPostsButton = document.getElementById('openMyJobsBtn');
-
     if (!myPostsButton) {
       myPostsButton = document.createElement('button');
-
       myPostsButton.type = 'button';
       myPostsButton.id = 'openMyJobsBtn';
-      myPostsButton.className = 'publish-icon jobs-header-action';
-      myPostsButton.innerHTML = '<i class="bi bi-pencil-square"></i>';
+      myPostsButton.className = 'jobs-bottom-nav-action';
+      myPostsButton.innerHTML = '<i class="bi bi-pencil-square"></i><span>My Posts</span>';
       myPostsButton.setAttribute('aria-label', 'Manage my posts');
       myPostsButton.title = 'My Posts';
-
-      if (publishButton) {
-        header.insertBefore(myPostsButton, publishButton);
-      } else {
-        header.appendChild(myPostsButton);
-      }
     }
 
-    const searchWrap = jobsSearchInput.closest('.jobs-search-wrap');
+    if (publishButton) {
+      publishButton.className = 'jobs-bottom-nav-action jobs-publish-nav-action';
+      publishButton.innerHTML = '<i class="bi bi-plus-lg"></i><span>Publish</span>';
+      publishButton.setAttribute('aria-label', 'Publish a job or talent post');
+      publishButton.title = 'Publish';
+    }
+
+    bottomNav.append(searchButton, myPostsButton);
+    if (publishButton) bottomNav.appendChild(publishButton);
+
+        // Remove any obsolete top-right action controls left by an older HTML.
+    header?.querySelectorAll('.jobs-header-action, #jobsSearchToggle, #openMyJobsBtn')
+      .forEach(button => {
+        if (button.parentElement !== bottomNav) button.remove();
+      });
 
     if (searchWrap && !searchWrap.dataset.jobsToggleReady) {
       searchWrap.dataset.jobsToggleReady = 'true';
-
+      searchWrap.dataset.open = 'false';
       searchWrap.style.opacity = '0';
       searchWrap.style.visibility = 'hidden';
       searchWrap.style.pointerEvents = 'none';
-
-      searchWrap.dataset.open = 'false';
     }
 
-    searchButton.addEventListener('click', () => {
-      if (!searchWrap) return;
+    if (!searchButton.dataset.jobsActionReady) {
+      searchButton.dataset.jobsActionReady = 'true';
+      searchButton.addEventListener('click', () => {
+        if (!searchWrap) return;
+        const isOpen = searchWrap.dataset.open === 'true';
+        searchWrap.dataset.open = String(!isOpen);
+        searchWrap.style.opacity = isOpen ? '0' : '1';
+        searchWrap.style.visibility = isOpen ? 'hidden' : 'visible';
+        searchWrap.style.pointerEvents = isOpen ? 'none' : 'auto';
+        if (!isOpen) jobsSearchInput?.focus();
+      });
+    }
 
-      const isOpen = searchWrap.dataset.open === 'true';
+    if (jobsSearchInput && !jobsSearchInput.dataset.jobsEscapeReady) {
+      jobsSearchInput.dataset.jobsEscapeReady = 'true';
+      jobsSearchInput.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (searchWrap) {
+          searchWrap.dataset.open = 'false';
+          searchWrap.style.opacity = '0';
+          searchWrap.style.visibility = 'hidden';
+          searchWrap.style.pointerEvents = 'none';
+        }
+        jobsSearchInput.blur();
+      });
+    }
 
-      if (isOpen) {
-        searchWrap.dataset.open = 'false';
-        searchWrap.style.opacity = '0';
-        searchWrap.style.visibility = 'hidden';
-        searchWrap.style.pointerEvents = 'none';
-      } else {
-        searchWrap.dataset.open = 'true';
-        searchWrap.style.opacity = '1';
-        searchWrap.style.visibility = 'visible';
-        searchWrap.style.pointerEvents = 'auto';
+    if (!myPostsButton.dataset.jobsActionReady) {
+      myPostsButton.dataset.jobsActionReady = 'true';
+      myPostsButton.addEventListener('click', openMyJobsModal);
+    }
+  }
 
-        jobsSearchInput.focus();
-      }
-    });
-
-    jobsSearchInput.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
-
-      if (searchWrap) {
-        searchWrap.dataset.open = 'false';
-        searchWrap.style.opacity = '0';
-        searchWrap.style.visibility = 'hidden';
-        searchWrap.style.pointerEvents = 'none';
-      }
-
-      jobsSearchInput.blur();
-    });
-
-    myPostsButton.addEventListener('click', openMyJobsModal);
+  // Add the optional website field to the existing publish form when an
+  // older jobs.html does not yet contain it. The backend accepts `website`.
+  function ensureJobWebsiteField() {
+    if (!publishForm || document.getElementById('jobWebsite')) return;
+    const locationInput = document.getElementById('jobLocation');
+    const locationField = locationInput?.closest('.publish-field');
+    const field = document.createElement('div');
+    field.className = 'publish-field full-width';
+    field.innerHTML = `
+      <label for="jobWebsite">Company / Opportunity Website</label>
+      <input type="url" id="jobWebsite" name="website"
+        placeholder="https://www.company.com" autocomplete="url">
+      <small>Applicants can visit this website to learn more or apply directly.</small>
+    `;
+    if (locationField?.parentElement) {
+      locationField.insertAdjacentElement('afterend', field);
+    } else {
+      publishForm.querySelector('.publish-form-grid')?.appendChild(field);
+    }
   }
 
   // ====================================================
@@ -436,41 +479,13 @@
     style.id = 'jobsManagementStyles';
 
     style.textContent = `
-      .jobs-header {
-        display: flex;
-        align-items: center;
-        gap: 9px;
+      .jobs-bottom-nav button {
+        -webkit-tap-highlight-color: transparent;
       }
 
-      .jobs-header .jobs-brand {
-        margin-right: auto;
-        min-width: 0;
-      }
-
-      .jobs-header-action {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 42px;
-        height: 42px;
-        padding: 0;
-        border: 1px solid rgba(255,255,255,.10);
-        border-radius: 50%;
-        background: #171717;
-        color: #fff;
-        cursor: pointer;
-        transition: transform .2s ease, background .2s ease, color .2s ease;
-      }
-
-      .jobs-header-action:hover {
-        background: #ed1b35;
-        color: #fff;
-        transform: translateY(-2px);
-      }
-
-      .jobs-header-action i {
-        font-size: 18px;
+      .jobs-bottom-nav button:focus-visible {
+        outline: 2px solid #ed1b35;
+        outline-offset: 3px;
       }
 
       .jobs-management-modal {
@@ -783,7 +798,8 @@
       }
 
       .jobs-edit-status {
-        min-height: 20px;
+
+              min-height: 20px;
         margin: 12px 0 0;
         font-size: 13px;
       }
@@ -1171,6 +1187,15 @@
           >
         </div>
 
+        ${getJobPostType(post) === 'job' ? `
+          <div class="jobs-edit-field">
+            <label for="editJobWebsite">Company / Opportunity Website</label>
+            <input type="url" id="editJobWebsite"
+              value="${escapeJobsHTML(post.website || '')}"
+              placeholder="https://www.company.com">
+          </div>
+        ` : ''}
+
         <div class="jobs-edit-field">
           <label for="editJobEmail">Contact Email *</label>
           <input
@@ -1179,7 +1204,8 @@
             required
             value="${escapeJobsHTML(post.email || '')}"
           >
-        </div>
+
+                  </div>
 
         ${
           getJobPostType(post) === 'job'
@@ -1258,6 +1284,11 @@
       .addEventListener('submit', saveEditedJobPost);
   }
 
+  function currentPostIsJob(postId) {
+    const post = myJobsPosts.find(item => String(item.id) === String(postId));
+    return post ? getJobPostType(post) === 'job' : false;
+  }
+
   async function saveEditedJobPost(event) {
     event.preventDefault();
 
@@ -1290,6 +1321,17 @@
       location: document.getElementById('editJobLocation')?.value.trim() || '',
       skills: document.getElementById('editJobSkills')?.value.trim() || '',
     };
+
+    if (currentPostIsJob(postId)) {
+      const websiteValue = document.getElementById('editJobWebsite')?.value.trim() || '';
+      const website = websiteValue ? normalizeJobWebsite(websiteValue) : '';
+      if (websiteValue && !website) {
+        status.textContent = 'Enter a valid website address.';
+        status.className = 'jobs-edit-status error';
+        return;
+      }
+      payload.website = website;
+    }
 
     const originalText = saveButton.textContent;
 
@@ -1558,7 +1600,8 @@
         `
           <div class="jobs-more-loading">
             <span class="jobs-spinner"></span>
-          </div>
+
+                      </div>
         `
       );
     }
@@ -1959,7 +2002,7 @@
       entries.forEach(entry => {
         const video = entry.target;
 
-        if (
+                if (
           entry.isIntersecting &&
           entry.intersectionRatio >= 0.65
         ) {
@@ -2125,16 +2168,22 @@ Regards,`;
   // ====================================================
 
   function viewTalentCV(post) {
-    const cvUrl = safeJobsUrl(post?.cvUrl);
+    const postId = post?.id;
 
-    if (!cvUrl) {
-      alert(
-        'No valid CV document has been attached to this talent profile.'
-      );
+    if (!postId) {
+      alert('This talent profile does not have a valid post ID.');
       return;
     }
 
-    window.open(cvUrl, '_blank', 'noopener,noreferrer');
+    // Never open cvUrl or a Cloudinary URL directly. The dedicated Vindarr
+    // viewer requests the PDF from the authenticated /jobs/:id/cv endpoint.
+    if (post.hasCv === false || (!post.hasCv && !post.cvPublicId)) {
+      alert('No CV document has been attached to this talent profile.');
+      return;
+    }
+
+    const viewerUrl = `cv-viewer.html?jobId=${encodeURIComponent(postId)}`;
+    window.open(viewerUrl, '_blank', 'noopener,noreferrer');
   }
 
   // ====================================================
@@ -2226,13 +2275,23 @@ Regards,`;
                 </button>
               `
               : `
+                ${
+                  normalizeJobWebsite(post.website)
+                    ? `<a
+                        class="job-detail-website"
+                        href="${escapeJobsHTML(normalizeJobWebsite(post.website))}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      ><i class="bi bi-globe2"></i> Visit Website</a>`
+                    : ''
+                }
                 <button
                   type="button"
                   class="job-detail-apply"
                   data-detail-action="apply"
                 >
                   <i class="bi bi-send-fill"></i>
-                  Apply for this job
+                  Apply by Email
                 </button>
               `
           }
@@ -2342,7 +2401,8 @@ Regards,`;
 
       if (action === 'cv') {
         viewTalentCV(activeJobDetailPost);
-      }
+
+              }
 
       if (action === 'connect' || action === 'apply') {
         contactJobPoster(activeJobDetailPost);
@@ -2408,6 +2468,13 @@ Regards,`;
 
   function setupJobsInfiniteScroll() {
     if (!jobsFeed || !jobsLoadTrigger) return;
+
+    // The observer uses #jobsFeed as its scroll root, so the trigger must
+    // remain a descendant of that element. loadJobs() clears feed.innerHTML;
+    // reattach the trigger every time this setup function runs.
+    if (jobsLoadTrigger.parentElement !== jobsFeed) {
+      jobsFeed.appendChild(jobsLoadTrigger);
+    }
 
     if (!('IntersectionObserver' in window)) return;
 
@@ -2735,7 +2802,8 @@ Regards,`;
       }
 
       if (cvFile.size > MAX_CV_SIZE) {
-        setPublishStatus('CV must not exceed 10 MB.', 'publish-error');
+
+                setPublishStatus('CV must not exceed 10 MB.', 'publish-error');
         return false;
       }
     }
@@ -2824,6 +2892,22 @@ Regards,`;
       'email',
       document.getElementById('jobEmail')?.value.trim() || ''
     );
+
+    const websiteInput = document.getElementById('jobWebsite');
+    const websiteValue = websiteInput?.value.trim() || '';
+    const website = websiteValue ? normalizeJobWebsite(websiteValue) : '';
+
+    if (selectedPublishType === 'job' && websiteValue && !website) {
+      setPublishStatus(
+        'Enter a valid company website beginning with http:// or https://.',
+        'publish-error'
+      );
+      return;
+    }
+
+    if (selectedPublishType === 'job') {
+      formData.append('website', website);
+    }
 
     formData.append(
       'organization',
@@ -3021,6 +3105,7 @@ Regards,`;
 
     removeJobsProgressIndicator();
     injectJobsManagementStyles();
+    ensureJobWebsiteField();
     setupJobsHeaderActions();
 
     setupJobsInfiniteScroll();

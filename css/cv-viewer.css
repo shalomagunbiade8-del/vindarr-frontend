@@ -1,0 +1,448 @@
+
+/* =========================================================
+   VINDARR JOBS — PROTECTED CV VIEWER
+========================================================= */
+
+:root {
+  --cv-black: #090909;
+  --cv-panel: #151515;
+  --cv-panel-light: #1d1d1d;
+  --cv-red: #ed1b35;
+  --cv-white: #ffffff;
+  --cv-muted: #999999;
+  --cv-border: rgba(255, 255, 255, .1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  background: var(--cv-black);
+  color: var(--cv-white);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+button,
+a {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* =========================================================
+   APPLICATION
+========================================================= */
+
+.cv-viewer-app {
+  width: 100%;
+  height: 100dvh;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--cv-black);
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.cv-viewer-header {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 5%;
+  border-bottom: 1px solid var(--cv-border);
+  background: #101010;
+}
+
+.cv-back-button {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #383838;
+  border-radius: 50%;
+  color: #fff;
+  background: #1c1c1c;
+  transition: .2s ease;
+}
+
+.cv-back-button:hover {
+  border-color: var(--cv-red);
+  background: var(--cv-red);
+}
+
+.cv-viewer-logo {
+  color: #fff;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.cv-viewer-logo span {
+  color: var(--cv-red);
+}
+
+.cv-header-label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #aaa;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cv-header-label i {
+  color: #54d98b;
+}
+
+/* =========================================================
+   DOCUMENT HEADER
+========================================================= */
+
+.cv-document-header {
+  width: 100%;
+  min-height: 83px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 5%;
+  border-bottom: 1px solid var(--cv-border);
+  background: #111;
+}
+
+.cv-document-icon {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #ff6576;
+  background: rgba(237, 27, 53, .13);
+  font-size: 23px;
+}
+
+.cv-document-info {
+  min-width: 0;
+}
+
+.cv-document-info h1 {
+  margin: 0 0 5px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.cv-document-info p {
+  margin: 0;
+  color: var(--cv-muted);
+  font-size: 12px;
+}
+
+.cv-reload-button {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  margin-left: auto;
+  border: 1px solid #383838;
+  border-radius: 50%;
+  color: #fff;
+  background: #202020;
+  transition: .2s ease;
+}
+
+.cv-reload-button:hover {
+  color: #fff;
+  border-color: var(--cv-red);
+  background: var(--cv-red);
+}
+
+/* =========================================================
+   VIEWER CONTAINER
+========================================================= */
+
+.cv-viewer-container {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #242424;
+}
+
+/* =========================================================
+   LOADING AND ERROR STATES
+========================================================= */
+
+.cv-state {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  background: #101010;
+  text-align: center;
+}
+
+.cv-state h2 {
+  margin: 18px 0 8px;
+  font-size: 21px;
+}
+
+.cv-state p {
+  max-width: 380px;
+  margin: 0;
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cv-spinner {
+  width: 43px;
+  height: 43px;
+  border: 4px solid rgba(255, 255, 255, .13);
+  border-top-color: var(--cv-red);
+  border-radius: 50%;
+  animation: cvSpin .8s linear infinite;
+}
+
+@keyframes cvSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cv-error-icon {
+  width: 65px;
+  height: 65px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #ff6576;
+  background: rgba(237, 27, 53, .12);
+  font-size: 29px;
+}
+
+.cv-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 23px;
+}
+
+.cv-primary-button,
+.cv-secondary-button {
+  min-height: 43px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 800;
+  transition: .2s ease;
+}
+
+.cv-primary-button {
+  color: #fff;
+  background: var(--cv-red);
+}
+
+.cv-primary-button:hover {
+  background: #ff3049;
+}
+
+.cv-secondary-button {
+  border: 1px solid #444;
+  color: #fff;
+  background: #202020;
+}
+
+.cv-secondary-button:hover {
+  border-color: #777;
+  background: #292929;
+}
+
+/* =========================================================
+   PDF FRAME
+========================================================= */
+
+.cv-pdf-container {
+  position: absolute;
+  inset: 0;
+  background: #303030;
+}
+
+.cv-pdf-frame {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: #fff;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.cv-viewer-footer {
+  position: relative;
+  z-index: 5;
+  min-height: 49px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 8px 5%;
+  border-top: 1px solid var(--cv-border);
+  background: #101010;
+}
+
+.cv-security-note {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #888;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.cv-security-note i {
+  flex-shrink: 0;
+  color: #54d98b;
+}
+
+.cv-footer-link {
+  flex-shrink: 0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cv-footer-link:hover {
+  color: var(--cv-red);
+}
+
+/* =========================================================
+   TABLET AND MOBILE
+========================================================= */
+
+@media (max-width: 600px) {
+  .cv-viewer-header {
+    min-height: 62px;
+    gap: 12px;
+    padding: 0 4%;
+  }
+
+  .cv-viewer-logo {
+    font-size: 22px;
+  }
+
+  .cv-header-label {
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .cv-document-header {
+    min-height: 72px;
+    padding: 10px 4%;
+  }
+
+  .cv-document-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  .cv-document-info h1 {
+    font-size: 14px;
+  }
+
+  .cv-document-info p {
+    font-size: 10px;
+  }
+
+  .cv-viewer-footer {
+    min-height: 55px;
+    padding: 8px 4%;
+  }
+
+  .cv-security-note {
+    font-size: 9px;
+  }
+
+  .cv-footer-link {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .cv-header-label span {
+    display: none;
+  }
+
+  .cv-header-label {
+    font-size: 15px;
+  }
+
+  .cv-viewer-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 4%;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITY
+========================================================= */
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--cv-red);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

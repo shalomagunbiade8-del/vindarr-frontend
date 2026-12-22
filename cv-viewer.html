@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+
+  <title>View CV | Vindarr Jobs</title>
+
+  <link rel="stylesheet" href="cv-viewer.css">
+
+  <!-- Font Awesome icons -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+  >
+</head>
+
+<body class="cv-viewer-page">
+
+  <main class="cv-viewer-app">
+
+    <!-- Header -->
+    <header class="cv-viewer-header">
+
+      <a href="jobs.html" class="cv-back-button" aria-label="Back to Jobs">
+        <i class="fa-solid fa-arrow-left"></i>
+      </a>
+
+      <a href="jobs.html" class="cv-viewer-logo">
+        vindarr<span>.</span>
+      </a>
+
+      <div class="cv-header-label">
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>Protected CV Viewer</span>
+      </div>
+
+    </header>
+
+    <!-- Document information -->
+    <section class="cv-document-header">
+
+      <div class="cv-document-icon">
+        <i class="fa-solid fa-file-pdf"></i>
+      </div>
+
+      <div class="cv-document-info">
+        <h1>Talent CV</h1>
+        <p id="cvDocumentStatus">Preparing secure document viewer...</p>
+      </div>
+
+      <button
+        type="button"
+        id="reloadCvBtn"
+        class="cv-reload-button"
+        aria-label="Reload CV"
+        title="Reload CV"
+      >
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+
+    </section>
+
+    <!-- Viewer -->
+    <section class="cv-viewer-container">
+
+      <!-- Loading -->
+      <div id="cvLoading" class="cv-state">
+        <div class="cv-spinner"></div>
+        <h2>Loading CV</h2>
+        <p>Retrieving the protected document securely.</p>
+      </div>
+
+      <!-- Error -->
+      <div id="cvError" class="cv-state hidden">
+
+        <div class="cv-error-icon">
+          <i class="fa-solid fa-file-circle-exclamation"></i>
+        </div>
+
+        <h2 id="cvErrorTitle">Unable to open CV</h2>
+
+        <p id="cvErrorMessage">
+          The document could not be loaded.
+        </p>
+
+        <div class="cv-error-actions">
+
+          <button type="button" id="retryCvBtn" class="cv-primary-button">
+            <i class="fa-solid fa-rotate"></i>
+            Try Again
+          </button>
+
+          <a href="jobs.html" class="cv-secondary-button">
+            Back to Jobs
+          </a>
+
+        </div>
+
+      </div>
+
+      <!-- PDF -->
+      <div id="cvPdfContainer" class="cv-pdf-container hidden">
+
+        <iframe
+          id="cvPdfFrame"
+          title="Talent CV PDF"
+          class="cv-pdf-frame"
+          src="about:blank"
+          loading="eager"
+          referrerpolicy="no-referrer"
+        ></iframe>
+
+      </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="cv-viewer-footer">
+
+      <div class="cv-security-note">
+        <i class="fa-solid fa-lock"></i>
+        <span>
+          This document is retrieved through an authenticated Vindarr session.
+        </span>
+      </div>
+
+      <a href="jobs.html" class="cv-footer-link">
+        Return to Jobs
+      </a>
+
+    </footer>
+
+  </main>
+
+  <script src="cv-viewer.js"></script>
+
+</body>
+</html>
