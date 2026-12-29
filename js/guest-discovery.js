@@ -378,7 +378,7 @@ url = `${API_BASE}/jobs?${params.toString()}`;
       video.src = mediaUrl;
       video.autoplay = true;
       video.loop = true;
-      video.muted = true;
+      // video.muted = true;
       video.playsInline = true;
       video.preload = "metadata";
       video.setAttribute("playsinline", "");
@@ -386,7 +386,7 @@ url = `${API_BASE}/jobs?${params.toString()}`;
       video.setAttribute("aria-label", "Discovery video");
 
       video.addEventListener("click", () => {
-        video.muted = !video.muted;
+        // video.muted = !video.muted;
       });
 
       video.play().catch(() => {
