@@ -1,428 +1,351 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090303">
 
-   <link rel="icon" href="./newV.jpg" type="image/jpg">
-  <title>Login • Vindarr</title>
+  <title>Vindarr • Discover. Understand. Connect.</title>
+  <link rel="icon" href="newV.jpg" type="image/jpeg">
 
   <link rel="stylesheet" href="css/global.css">
   <link rel="stylesheet" href="css/auth.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 </head>
 
-<body>
-<div class="vindarr-auth-page">
+<body class="vindarr-login-body">
 
-  <!-- TOP BAR -->
-  <!-- TOP BAR -->
-<header class="auth-topbar">
+<div class="vindarr-discovery-page">
 
-  <a href="login.html" class="auth-brand">
-    <img src="VLOGO.jpg" alt="Vindarr" class="auth-logo">
-    <span>Vindarr</span>
-  </a>
+  <!-- DISCOVERY CARD -->
+  <main class="discovery-screen">
 
-  <div class="auth-topbar-actions">
+    <div class="discovery-card" id="discoveryCard">
 
-    <!-- LOGIN ICON -->
+      <div class="discovery-media" id="discoveryMedia">
+        <div class="discovery-placeholder">
+          <i class="bi bi-play-circle"></i>
+          <span>Discover something real.</span>
+        </div>
+      </div>
+
+      <div class="discovery-shade"></div>
+
+      <!-- TOP BRAND -->
+      <header class="discovery-topbar">
+
+        <a href="login.html" class="discovery-brand" aria-label="Vindarr home">
+          <img src="newV.jpg" alt="Vindarr logo">
+        </a>
+
+        <button
+          class="menu-trigger"
+          id="menuTrigger"
+          type="button"
+          aria-label="Open resource links"
+          aria-expanded="false"
+          onclick="toggleResourceMenu()"
+        >
+          <i class="bi bi-three-dots-vertical"></i>
+        </button>
+
+      </header>
+
+      <!-- STORIES / JOBS SWITCH -->
+      <div class="discovery-switch" role="group" aria-label="Discovery category">
+
+        <button
+          type="button"
+          class="discovery-switch-btn active"
+          id="storiesSwitch"
+          data-feed="stories"
+        >
+          <i class="bi bi-play-btn"></i>
+          Stories
+        </button>
+
+        <button
+          type="button"
+          class="discovery-switch-btn"
+          id="jobsSwitch"
+          data-feed="jobs"
+        >
+          Jobs
+        </button>
+
+      </div>
+
+      <!-- STORY / JOB DETAILS -->
+      <section class="discovery-caption" id="discoveryCaption">
+
+        <h1 id="discoveryTitle">Discover real stories.</h1>
+
+        <div class="discovery-author">
+          <img
+            id="discoveryAvatar"
+            src="https://i.pravatar.cc/100"
+            alt=""
+          >
+          <span id="discoveryAuthor">Vindarr community</span>
+          <span class="caption-dot">·</span>
+          <span id="discoveryTime">Discover</span>
+        </div>
+
+        <p id="discoveryDescription"></p>
+
+      </section>
+
+      <!-- FEED CONTROLS -->
+      <div class="discovery-controls">
+
+        <button
+          type="button"
+          class="discovery-next"
+          id="nextDiscoveryBtn"
+          aria-label="View next post"
+        >
+          <i class="bi bi-chevron-up"></i>
+          <span>Swipe up for more</span>
+        </button>
+
+        <div class="discovery-progress" id="discoveryProgress">
+          <span id="discoveryProgressText">Explore Stories</span>
+          <span id="discoveryProgressCount"></span>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM LOGIN PROMPT -->
+      <div class="discovery-auth-prompt">
+
+        <button
+          type="button"
+          class="discovery-google-btn"
+          onclick="openLoginModal()"
+        >
+          <span class="google-logo">G</span>
+          <span>Continue with Google</span>
+        </button>
+
+        <p>
+          New to Vindarr?
+          <a href="register.html">Create account</a>
+        </p>
+
+      </div>
+
+      <div class="discovery-loading" id="discoveryLoading">
+        <span class="loading-spinner"></span>
+        <span>Finding your next discovery...</span>
+      </div>
+
+      <div class="discovery-error" id="discoveryError" hidden>
+        <i class="bi bi-wifi-off"></i>
+        <p id="discoveryErrorText">Unable to load discoveries.</p>
+        <button type="button" id="retryDiscoveryBtn">Try again</button>
+      </div>
+
+      <!-- LOGIN GATE -->
+      <div class="guest-gate" id="guestGate" hidden>
+        <div class="guest-gate-content">
+          <div class="guest-gate-icon">
+            <i class="bi bi-unlock-fill"></i>
+          </div>
+
+          <span class="guest-gate-eyebrow">YOU'VE SEEN THE PREVIEW</span>
+
+          <h2>There's more to discover.</h2>
+
+          <p>
+            Create your free Vindarr account or log in to explore the
+            full experience, connect with people, save discoveries and
+            engage with businesses.
+          </p>
+
+          <button type="button" class="guest-gate-primary" onclick="openLoginModal()">
+            Login to continue
+            <i class="bi bi-arrow-right"></i>
+          </button>
+
+          <a href="register.html" class="guest-gate-secondary">
+            Create a free account
+          </a>
+
+          <button type="button" class="guest-gate-back" id="guestGateBack">
+            Keep browsing later
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="discovery-bottom-nav" aria-label="Main navigation">
+
     <button
-      class="top-login-trigger"
       type="button"
-      aria-label="Open login"
-      title="Login"
+      class="bottom-nav-item"
+      id="bottomLoginBtn"
       onclick="openLoginModal()"
     >
-      <i class="bi bi-person-circle"></i>
+      <i class="bi bi-person"></i>
+      <span>Login</span>
     </button>
 
-    <!-- THREE-DOT MENU -->
+    <a href="jobs.html" class="bottom-nav-item">
+      <i class="bi bi-briefcase"></i>
+      <span>Jobs</span>
+    </a>
+
+    <a href="stories.html" class="bottom-nav-item active">
+      <i class="bi bi-play-btn"></i>
+      <span>Stories</span>
+    </a>
+
+    <a href="mall.html" class="bottom-nav-item">
+      <i class="bi bi-bag"></i>
+      <span>Mall</span>
+    </a>
+
+  </nav>
+
+</div>
+
+
+<!-- RESOURCE MENU -->
+<div class="resource-menu" id="resourceMenu" aria-hidden="true">
+
+  <div class="resource-menu-header">
+
+    <img src="newV.jpg" alt="Vindarr">
+
     <button
-      class="menu-trigger"
-      id="menuTrigger"
       type="button"
-      aria-label="Open navigation menu"
-      aria-expanded="false"
-      onclick="toggleResourceMenu()"
+      class="menu-close"
+      aria-label="Close menu"
+      onclick="toggleResourceMenu(false)"
     >
-      <i class="bi bi-three-dots"></i>
+      <i class="bi bi-x-lg"></i>
     </button>
 
   </div>
 
-</header>
+  <div class="resource-menu-content">
 
-  <!-- FULL-SCREEN MENU -->
-  <div class="resource-menu" id="resourceMenu" aria-hidden="true">
+    <span class="resource-eyebrow">WELCOME TO VINDARR</span>
+    <h2>Your next discovery starts here.</h2>
 
-    <div class="resource-menu-header">
-      <div class="auth-brand">
-        <img src="NewV3.jpg" alt="Vindarr">
-        <span>Vindarr</span>
-      </div>
-      
+    <div class="menu-auth-actions">
       <button
-        class="menu-close"
         type="button"
-        aria-label="Close menu"
-        onclick="toggleResourceMenu(false)"
+        class="menu-login"
+        onclick="toggleResourceMenu(false); openLoginModal();"
       >
-        <i class="bi bi-x-lg"></i>
+        <i class="bi bi-box-arrow-in-right"></i>
+        Login
       </button>
+
+      <a href="register.html" class="menu-register">
+        <i class="bi bi-person-plus"></i>
+        Create an account
+      </a>
     </div>
 
-    <div class="resource-menu-content">
+    <div class="resource-divider"></div>
 
-      <span class="resource-eyebrow">WELCOME TO VINDARR</span>
-      <h2>Your next discovery starts here.</h2>
+    <span class="resource-eyebrow">USEFUL RESOURCE PORTALS</span>
 
-      <div class="menu-auth-actions">
-        <button
-  type="button"
-  class="menu-login"
-  onclick="toggleResourceMenu(false); openLoginModal();"
->
-  <i class="bi bi-box-arrow-in-right"></i>
-  Login
-</button>
+    <div class="resource-links">
 
-        <a href="register.html" class="menu-register">
-          <i class="bi bi-person-plus"></i>
-          Create an account
-        </a>
-      </div>
+      <a href="https://www.cac.gov.ng/services/company-search"
+         target="_blank" rel="noopener noreferrer" class="resource-link">
+        <span class="resource-icon"><i class="bi bi-building-check"></i></span>
+        <span>
+          <strong>CAC Company Search</strong>
+          <small>Search company records and business registrations.</small>
+        </span>
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
 
-      <div class="resource-divider"></div>
+      <a href="https://icrp.cac.gov.ng/"
+         target="_blank" rel="noopener noreferrer" class="resource-link">
+        <span class="resource-icon"><i class="bi bi-file-earmark-text"></i></span>
+        <span>
+          <strong>CAC Registration Portal</strong>
+          <small>Register and manage a business or company.</small>
+        </span>
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
 
-      <span class="resource-eyebrow">USEFUL RESOURCES</span>
+      <a href="https://www.jobberman.com/jobs"
+         target="_blank" rel="noopener noreferrer" class="resource-link">
+        <span class="resource-icon"><i class="bi bi-briefcase"></i></span>
+        <span>
+          <strong>Jobberman</strong>
+          <small>Explore job vacancies and career opportunities.</small>
+        </span>
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
 
-      <div class="resource-links">
+      <a href="https://www.linkedin.com/jobs/"
+         target="_blank" rel="noopener noreferrer" class="resource-link">
+        <span class="resource-icon"><i class="bi bi-linkedin"></i></span>
+        <span>
+          <strong>LinkedIn Jobs</strong>
+          <small>Discover professional opportunities and employers.</small>
+        </span>
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
 
-        <a
-          href="https://www.cac.gov.ng/services/company-search"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="resource-link"
-        >
-          <span class="resource-icon"><i class="bi bi-building-check"></i></span>
-          <span>
-            <strong>Check and register businesses in Nigeria</strong>
-            <small>Search company records and access CAC registration services.</small>
-          </span>
-          <i class="bi bi-arrow-up-right"></i>
-        </a>
+      <a href="https://smedan.gov.ng/"
+         target="_blank" rel="noopener noreferrer" class="resource-link">
+        <span class="resource-icon"><i class="bi bi-shop"></i></span>
+        <span>
+          <strong>SMEDAN</strong>
+          <small>Small business development and support.</small>
+        </span>
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
 
-        <a
-          href="https://icrp.cac.gov.ng/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="resource-link"
-        >
-          <span class="resource-icon"><i class="bi bi-file-earmark-text"></i></span>
-          <span>
-            <strong>CAC registration portal</strong>
-            <small>Register and manage a business or company.</small>
-          </span>
-          <i class="bi bi-arrow-up-right"></i>
-        </a>
+      <a href="https://www.nafdac.gov.ng/"
+         target="_blank" rel="noopener noreferrer" class="resource-link">
+        <span class="resource-icon"><i class="bi bi-shield-check"></i></span>
+        <span>
+          <strong>NAFDAC</strong>
+          <small>Product, food and regulatory information.</small>
+        </span>
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
 
-        <a
-          href="https://www.jobberman.com/jobs"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="resource-link"
-        >
-          <span class="resource-icon"><i class="bi bi-briefcase"></i></span>
-          <span>
-            <strong>Jobs</strong>
-            <small>Explore job vacancies and career opportunities in Nigeria.</small>
-          </span>
-          <i class="bi bi-arrow-up-right"></i>
-        </a>
-
-        <a
-          href="https://www.linkedin.com/jobs/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="resource-link"
-        >
-          <span class="resource-icon"><i class="bi bi-linkedin"></i></span>
-          <span>
-            <strong>Professional opportunities</strong>
-            <small>Discover jobs, employers and professional connections.</small>
-          </span>
-          <i class="bi bi-arrow-up-right"></i>
-        </a>
-
-        <a
-          href="https://smedan.gov.ng/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="resource-link"
-        >
-          <span class="resource-icon"><i class="bi bi-shop"></i></span>
-          <span>
-            <strong>Small business support</strong>
-            <small>Explore resources for micro, small and medium businesses.</small>
-          </span>
-          <i class="bi bi-arrow-up-right"></i>
-        </a>
-
-        <a
-          href="https://www.nafdac.gov.ng/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="resource-link"
-        >
-          <span class="resource-icon"><i class="bi bi-shield-check"></i></span>
-          <span>
-            <strong>Product and food regulation</strong>
-            <small>Visit NAFDAC for regulatory information and services.</small>
-          </span>
-          <i class="bi bi-arrow-up-right"></i>
-        </a>
-
-        <a
-          href="https://www.boi.ng/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="resource-link"
-        >
-          <span class="resource-icon"><i class="bi bi-cash-coin"></i></span>
-          <span>
-            <strong>Business financing</strong>
-            <small>Explore Bank of Industry financing and business support.</small>
-          </span>
-          <i class="bi bi-arrow-up-right"></i>
-        </a>
-
-      </div>
-
-      <p class="resource-menu-note">
-        Vindarr connects discovery with useful opportunities.
-        Always verify requirements directly with the relevant organisation.
-      </p>
+      <a href="https://www.boi.ng/"
+         target="_blank" rel="noopener noreferrer" class="resource-link">
+        <span class="resource-icon"><i class="bi bi-cash-coin"></i></span>
+        <span>
+          <strong>Bank of Industry</strong>
+          <small>Business financing and enterprise support.</small>
+        </span>
+        <i class="bi bi-arrow-up-right"></i>
+      </a>
 
     </div>
-  </div>
 
-  <!-- HERO -->
-  <section class="auth-hero">
-
-    <div class="hero-content">
-
-      <span class="hero-eyebrow">
-        <i class="bi bi-play-circle-fill"></i>
-        AFRICA'S VIDEO-FIRST COMMERCIAL DISCOVERY NETWORK
-      </span>
-
-      <h1>
-        Discover.
-        <span>Understand.</span>
-        Connect.
-      </h1>
-
-      <p class="hero-description">
-        Vindarr makes businesses, products and commercial opportunities
-        across Africa easier to discover, understand and connect with.
-
-        Explore real experiences, watch demonstrations, hear from customers
-        and discover what businesses actually offer.
-      </p>
-
-      <p class="vindarring-question">
-        What are you Vindarring?
-      </p>
-
-      <div class="hero-highlights">
-        <span><i class="bi bi-play-fill"></i> Watch</span>
-        <span><i class="bi bi-star-fill"></i> Review</span>
-        <span><i class="bi bi-compass-fill"></i> Discover</span>
-        <span><i class="bi bi-chat-dots-fill"></i> Connect</span>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- VIDEO DISCOVERY SLIDES -->
- <!-- VIDEO DISCOVERY SLIDES -->
-<section class="experience-section">
-
-  <div class="section-heading">
-    <span>EXPLORE THE VINDARR WORLD</span>
-    <h2>See what the world has to offer.</h2>
-    <p>
-      From everyday discoveries to extraordinary businesses,
-      explore through the experiences of real people.
+    <p class="resource-menu-note">
+      Vindarr connects discovery with useful opportunities.
+      Always verify requirements directly with the relevant organisation.
     </p>
-  </div>
-
-  <div class="experience-videos">
-
-    <!-- FOOD -->
-    <article class="experience-card">
-      <div class="experience-video">
-        <video autoplay muted loop playsinline preload="metadata">
-          <source
-            src="https://videos.pexels.com/video-files/27814658/12231153_1080_1920_30fps.mp4"
-            type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-        <div class="video-label">
-          <i class="bi bi-cup-hot-fill"></i>
-          <span>Food & Restaurants</span>
-        </div>
-      </div>
-
-      <div class="experience-info">
-        <h3>Discover something delicious.</h3>
-        <p>
-          Explore food businesses, restaurant tours, cooking,
-          food reviews and real dining experiences.
-        </p>
-      </div>
-    </article>
-
-    <!-- FASHION -->
-    <article class="experience-card">
-      <div class="experience-video">
-        <video autoplay muted loop playsinline preload="metadata">
-          <source
-            src="https://videos.pexels.com/video-files/7680442/7680442-uhd_4096_2160_25fps.mp4"
-            type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-        <div class="video-label">
-          <i class="bi bi-bag-heart-fill"></i>
-          <span>Fashion & Lifestyle</span>
-        </div>
-      </div>
-
-      <div class="experience-info">
-        <h3>See it. Style it. Discover it.</h3>
-        <p>
-          Watch clothing hauls, styling ideas, product demonstrations
-          and fashion business stories.
-        </p>
-      </div>
-    </article>
-
-    <!-- TECHNOLOGY -->
-    <article class="experience-card">
-      <div class="experience-video">
-        <video autoplay muted loop playsinline preload="metadata">
-          <source
-            src="https://videos.pexels.com/video-files/7191331/7191331-uhd_2560_1080_25fps.mp4"
-            type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-        <div class="video-label">
-          <i class="bi bi-cpu-fill"></i>
-          <span>Technology</span>
-        </div>
-      </div>
-
-      <div class="experience-info">
-        <h3>Know what you're buying.</h3>
-        <p>
-          Explore gadgets, product reviews, unboxing videos,
-          comparisons and technology demonstrations.
-        </p>
-      </div>
-    </article>
-
-    <!-- SERVICES -->
-    <article class="experience-card">
-      <div class="experience-video">
-        <video autoplay muted loop playsinline preload="metadata">
-          <source
-            src="https://videos.pexels.com/video-files/7754474/7754474-hd_1080_1920_30fps.mp4"
-            type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-        <div class="video-label">
-          <i class="bi bi-tools"></i>
-          <span>Services & Businesses</span>
-        </div>
-      </div>
-
-      <div class="experience-info">
-        <h3>Meet the people behind the service.</h3>
-        <p>
-          Discover professional services, business tours,
-          customer experiences and what companies can do for you.
-        </p>
-      </div>
-    </article>
-
-    <!-- BUSINESS STORIES -->
-    <article class="experience-card">
-      <div class="experience-video">
-        <video autoplay muted loop playsinline preload="metadata">
-          <source
-            src="https://videos.pexels.com/video-files/5404978/5404978-uhd_2160_3840_25fps.mp4"
-            type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-        <div class="video-label">
-          <i class="bi bi-shop-window"></i>
-          <span>Business Stories</span>
-        </div>
-      </div>
-
-      <div class="experience-info">
-        <h3>Discover the story behind the brand.</h3>
-        <p>
-          See how businesses work, meet their founders,
-          explore their products and learn what makes them different.
-        </p>
-      </div>
-    </article>
-
-    <!-- CUSTOMER EXPERIENCES -->
-    <article class="experience-card">
-      <div class="experience-video">
-        <video autoplay muted loop playsinline preload="metadata">
-          <source
-            src="https://videos.pexels.com/video-files/8421347/8421347-uhd_3840_2160_25fps.mp4"
-            type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-        <div class="video-label">
-          <i class="bi bi-chat-heart-fill"></i>
-          <span>Customer Experiences</span>
-        </div>
-      </div>
-
-      <div class="experience-info">
-        <h3>Experiences worth sharing.</h3>
-        <p>
-          Watch real shopping interactions, recommendations
-          and first-hand experiences before deciding what to buy
-          or where to go.
-        </p>
-      </div>
-    </article>
 
   </div>
+</div>
 
-  <div class="video-section-footer">
-    <span>Real people. Real businesses. Real discoveries.</span>
-  </div>
 
-</section>
-
-  <!-- LOGIN -->
-  <!-- LOGIN MODAL -->
+<!-- LOGIN MODAL -->
 <div
   class="login-modal"
   id="loginModal"
   aria-hidden="true"
   onclick="handleLoginModalBackdrop(event)"
 >
-
   <div
     class="login-modal-content"
     role="dialog"
@@ -439,24 +362,18 @@
       <i class="bi bi-x-lg"></i>
     </button>
 
-    <!-- EXISTING LOGIN FORM -->
     <section class="login-section">
-
       <div class="login-card">
 
         <div class="login-card-header">
-
           <div class="login-icon">
             <i class="bi bi-person-fill"></i>
           </div>
 
           <h2 id="loginModalTitle">Welcome back.</h2>
-
           <p>Continue your Vindarr experience.</p>
-
         </div>
 
-        <!-- GOOGLE LOGIN -->
         <button
           class="google-auth-btn"
           type="button"
@@ -470,14 +387,12 @@
           <span>OR CONTINUE WITH EMAIL</span>
         </div>
 
-        <!-- EMAIL LOGIN -->
         <div class="login-form">
 
           <label for="loginEmail">Email</label>
 
           <div class="input-wrapper">
             <i class="bi bi-envelope"></i>
-
             <input
               id="loginEmail"
               type="email"
@@ -503,18 +418,11 @@
             <i
               class="bi bi-eye-slash password-toggle"
               id="loginTogglePassword"
-              onclick="togglePassword(
-                'loginPassword',
-                'loginTogglePassword'
-              )"
+              onclick="togglePassword('loginPassword','loginTogglePassword')"
             ></i>
           </div>
 
-          <button
-            class="auth-btn"
-            onclick="login()"
-            type="button"
-          >
+          <button class="auth-btn" onclick="login()" type="button">
             <span>Login</span>
             <i class="bi bi-arrow-right"></i>
           </button>
@@ -530,7 +438,6 @@
 
         <div class="login-footer">
           <span>New to Vindarr?</span>
-
           <a href="register.html">
             Create an account
             <i class="bi bi-arrow-up-right"></i>
@@ -538,94 +445,31 @@
         </div>
 
       </div>
-
     </section>
 
   </div>
-
 </div>
 
-  <!-- BRAND MESSAGE -->
-  <section class="vindarring-section">
-
-    <div class="vindarring-inner">
-
-      <span class="hero-eyebrow">
-        YOUR WORLD. YOUR DISCOVERY.
-      </span>
-
-      <h2>
-        What are you
-        <span>Vindarring?</span>
-      </h2>
-
-      <p class="closing-description">
-        Discover businesses. Understand products.
-        Share experiences. Find opportunities.
-        Connect with the people and ideas moving Africa forward.
-      </p>
-
-      <div class="vindarring-items">
-
-        <div>
-          <i class="bi bi-shop"></i>
-          <span>Businesses</span>
-        </div>
-
-        <div>
-          <i class="bi bi-bag-heart-fill"></i>
-          <span>Products</span>
-        </div>
-
-        <div>
-          <i class="bi bi-star-fill"></i>
-          <span>Reviews</span>
-        </div>
-
-        <div>
-          <i class="bi bi-briefcase-fill"></i>
-          <span>Opportunities</span>
-        </div>
-
-      </div>
-
-    </div>
-  </section>
-
-  <!-- FOOTER -->
-  <footer class="auth-footer">
-
-    <div class="auth-brand">
-      <img src="VLOGO.jpg" alt="Vindarr" class="footer-logo">
-      <span>Vindarr</span>
-    </div>
-
-    <p>What are you Vindarring?</p>
-
-  </footer>
-
-</div>
 
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/guest-discovery.js"></script>
 
 <script>
-  // Existing logged-in redirect
+  // Keep the existing authenticated-user redirect.
   if (localStorage.getItem("token")) {
-    window.location.href = "index.html";
+    window.location.replace("index.html");
   }
 
-  // Full-screen resource menu
   function toggleResourceMenu(forceState) {
     const menu = document.getElementById("resourceMenu");
     const trigger = document.getElementById("menuTrigger");
 
     if (!menu) return;
 
-    const isOpen =
-      typeof forceState === "boolean"
-        ? forceState
-        : !menu.classList.contains("active");
+    const isOpen = typeof forceState === "boolean"
+      ? forceState
+      : !menu.classList.contains("active");
 
     menu.classList.toggle("active", isOpen);
     menu.setAttribute("aria-hidden", String(!isOpen));
@@ -637,100 +481,64 @@
     document.body.classList.toggle("resource-menu-open", isOpen);
   }
 
-  // Close with Escape
-  document.addEventListener("keydown", function(event) {
+  function openLoginModal() {
+    toggleResourceMenu(false);
+
+    const modal = document.getElementById("loginModal");
+    if (!modal) return;
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("login-modal-open");
+
+    window.setTimeout(() => {
+      document.getElementById("loginEmail")?.focus();
+    }, 250);
+  }
+
+  function closeLoginModal() {
+    const modal = document.getElementById("loginModal");
+    if (!modal) return;
+
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("login-modal-open");
+  }
+
+  function handleLoginModalBackdrop(event) {
+    if (event.target.id === "loginModal") {
+      closeLoginModal();
+    }
+  }
+
+  document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       toggleResourceMenu(false);
+      closeLoginModal();
     }
   });
 
-  // Existing Google error handling
-  document.addEventListener("DOMContentLoaded", function() {
-
+  document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const googleError = params.get("googleError");
 
-    if (!googleError) return;
+    if (googleError) {
+      const errorBox = document.getElementById("authError");
 
-    const errorBox = document.getElementById("authError");
-
-    if (errorBox) {
-      errorBox.textContent = googleError;
-      errorBox.style.display = "block";
-    }
-
-    window.history.replaceState(
-      {},
-      document.title,
-      window.location.pathname
-    );
-
-    openLoginModal();
-
-  });
-
-  // Pause videos when the page is not visible
-  document.addEventListener("visibilitychange", function() {
-    document.querySelectorAll(".experience-video video").forEach(video => {
-      if (document.hidden) {
-        video.pause();
-      } else {
-        video.play().catch(() => {});
+      if (errorBox) {
+        errorBox.textContent = googleError;
+        errorBox.style.display = "block";
       }
-    });
+
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname
+      );
+
+      openLoginModal();
+    }
   });
-
-
-  // =========================================================
-// LOGIN MODAL
-// =========================================================
-
-function openLoginModal() {
-
-  const modal = document.getElementById("loginModal");
-
-  if (!modal) return;
-
-  // Close the resource menu if it is open.
-  toggleResourceMenu(false);
-
-  modal.classList.add("active");
-  modal.setAttribute("aria-hidden", "false");
-
-  document.body.classList.add("login-modal-open");
-
-  // Focus the email field after the modal opens.
-  setTimeout(() => {
-
-    document.getElementById("loginEmail")?.focus();
-
-  }, 250);
-
-}
-
-function closeLoginModal() {
-
-  const modal = document.getElementById("loginModal");
-
-  if (!modal) return;
-
-  modal.classList.remove("active");
-  modal.setAttribute("aria-hidden", "true");
-
-  document.body.classList.remove("login-modal-open");
-
-}
-
-function handleLoginModalBackdrop(event) {
-
-  if (event.target.id === "loginModal") {
-
-    closeLoginModal();
-
-  }
-
-}
-
 </script>
 
 </body>
